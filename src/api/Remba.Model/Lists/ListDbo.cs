@@ -73,6 +73,12 @@ public class ListAttributeDefinitionDbo
     [JsonPropertyName("type")]
     public string Type { get; set; } = ListAttributeTypes.Text;
 
+    /// <summary>
+    /// When true, this entry attribute may appear on the public list. Personal by default.
+    /// </summary>
+    [JsonPropertyName("isPublic")]
+    public bool IsPublic { get; set; }
+
     [JsonPropertyName("scope")]
     public string Scope { get; set; } = "entry";
 }
@@ -90,6 +96,13 @@ public class ListViewSettingsDbo
 
     [JsonPropertyName("visibleFields")]
     public List<string> VisibleFields { get; set; } = [];
+
+    /// <summary>
+    /// Built-in entry fields the owner has approved for the public list.
+    /// Name and image are always public. Personal flags are never included.
+    /// </summary>
+    [JsonPropertyName("publicFields")]
+    public List<string> PublicFields { get; set; } = [];
 }
 
 public class ExternalLinkDbo

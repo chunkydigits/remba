@@ -1,5 +1,30 @@
-import { Routes } from '@angular/router';
+import { Routes, UrlMatchResult, UrlSegment } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
+
+function publicProfileMatcher(segments: UrlSegment[]): UrlMatchResult | null {
+  if (segments.length !== 1 || !segments[0].path.startsWith('@') || segments[0].path.length < 2) {
+    return null;
+  }
+
+  return {
+    consumed: segments,
+    posParams: { username: new UrlSegment(segments[0].path.slice(1), {}) },
+  };
+}
+
+function publicListMatcher(segments: UrlSegment[]): UrlMatchResult | null {
+  if (segments.length !== 2 || !segments[0].path.startsWith('@') || segments[0].path.length < 2) {
+    return null;
+  }
+
+  return {
+    consumed: segments,
+    posParams: {
+      username: new UrlSegment(segments[0].path.slice(1), {}),
+      listId: segments[1],
+    },
+  };
+}
 
 export const routes: Routes = [
   {
@@ -36,6 +61,20 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./modules/lists/pages/save-from-plugin/save-from-plugin.component').then(
         (m) => m.SaveFromPluginComponent,
+      ),
+  },
+  {
+    matcher: publicListMatcher,
+    loadComponent: () =>
+      import('./modules/public/pages/public-list/public-list.component').then(
+        (m) => m.PublicListComponent,
+      ),
+  },
+  {
+    matcher: publicProfileMatcher,
+    loadComponent: () =>
+      import('./modules/public/pages/public-profile/public-profile.component').then(
+        (m) => m.PublicProfileComponent,
       ),
   },
   {

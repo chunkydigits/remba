@@ -1,11 +1,12 @@
 import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, inject } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MaterialModule } from '../../../../core/material.module';
 import { EntityTypeSelectComponent } from '../entity-type-select/entity-type-select.component';
 import { ListService } from '../../services/list.service';
 import {
   LIST_ATTRIBUTE_TYPE_OPTIONS,
   LIST_MEMBER_ROLE_OPTIONS,
+  PUBLIC_ENTRY_FIELD_OPTIONS,
   ListAttributeDefinition,
   ListAttributeType,
   ListDetail,
@@ -43,6 +44,8 @@ export class ListSettingsComponent implements OnChanges {
 
   readonly attributeTypeOptions = LIST_ATTRIBUTE_TYPE_OPTIONS;
   readonly memberRoleOptions = LIST_MEMBER_ROLE_OPTIONS;
+  readonly publicFieldOptions = PUBLIC_ENTRY_FIELD_OPTIONS;
+  readonly externalLinks: FormArray<FormGroup> = this.formBuilder.array<FormGroup>([]);
 
   readonly detailsForm = this.formBuilder.nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(120)]],
@@ -79,6 +82,7 @@ export class ListSettingsComponent implements OnChanges {
   });
 
   visibleFieldKeys: ListFieldKey[] = ['name'];
+  publicFieldKeys: ListFieldKey[] = [];
   customProperties: ListAttributeDefinition[] = [];
   members: ListShareMember[] = [];
   invites: ListInvite[] = [];
@@ -148,6 +152,14 @@ export class ListSettingsComponent implements OnChanges {
       saved && saved.length > 0 ? [...saved] : defaultVisibleFields(this.list.entityType);
 
     this.customProperties = (this.list.attributes || []).map((attribute) => ({ ...attribute }));
+    const publicAllowed = new Set(this.publicFieldOptions.map((field) => field.key));
+    this.publicFieldKeys = (this.list.viewSettings.publicFields || [])
+      .map((field) => field.trim().toLowerCase() as ListFieldKey)
+      .filter((field) => publicAllowed.has(field));
+    this.externalLinks.clear();
+    for (const link of this.list.externalLinks || []) {
+      this.externalLinks.push(this.createExternalLinkGroup(link));
+    }
     this.members = [...(this.list.members || [])];
     this.showPropertyForm = false;
     this.propertyForm.reset({ name: '', description: '', type: 'text' });
@@ -449,6 +461,39 @@ export class ListSettingsComponent implements OnChanges {
     return this.visibleFieldKeys.includes(key as ListFieldKey);
   }
 
+  get externalLinkGroups(): FormGroup[] {
+    return this.externalLinks.controls;
+  }
+
+  addExternalLink(): void {
+    this.externalLinks.push(this.createExternalLinkGroup());
+  }
+
+  removeExternalLink(index: number): void {
+    this.externalLinks.removeAt(index);
+  }
+
+  isPublicField(key: ListFieldKey): boolean {
+    return this.publicFieldKeys.includes(key);
+  }
+
+  onTogglePublicField(key: ListFieldKey, checked: boolean): void {
+    if (checked && !this.publicFieldKeys.includes(key)) {
+      this.publicFieldKeys = [...this.publicFieldKeys, key];
+      return;
+    }
+
+    if (!checked) {
+      this.publicFieldKeys = this.publicFieldKeys.filter((field) => field !== key);
+    }
+  }
+
+  onTogglePropertyPublic(key: string, isPublic: boolean): void {
+    this.customProperties = this.customProperties.map((property) =>
+      property.key === key ? { ...property, isPublic } : property,
+    );
+  }
+
   onToggleField(key: ListFieldKey | string, checked: boolean): void {
     if (key === 'name') {
       return;
@@ -521,7 +566,7 @@ export class ListSettingsComponent implements OnChanges {
   }
 
   onSaveDetails(): void {
-    if (this.detailsForm.invalid || !this.detailsDirty) {
+    if (this.detailsForm.invalid || this.externalLinks.invalid || !this.detailsDirty) {
       this.detailsForm.markAllAsTouched();
       return;
     }
@@ -533,6 +578,7 @@ export class ListSettingsComponent implements OnChanges {
       referralLink: value.referralLink.trim(),
       entityType: value.entityType || undefined,
       visibility: value.visibility,
+      externalLinks: this.externalLinkPayload(),
     });
   }
 
@@ -553,6 +599,7 @@ export class ListSettingsComponent implements OnChanges {
         name: property.name,
         description: property.description || undefined,
         type: property.type,
+        isPublic: !!property.isPublic,
       })),
     });
 
@@ -573,6 +620,7 @@ export class ListSettingsComponent implements OnChanges {
     this.saveViewSettings.emit({
       viewMode: value.viewMode,
       visibleFields: fields,
+      publicFields: this.publicFieldKeys,
     });
   }
 
@@ -594,6 +642,7 @@ export class ListSettingsComponent implements OnChanges {
       referralLink: value.referralLink,
       entityType: value.entityType,
       visibility: value.visibility,
+      externalLinks: this.externalLinks.getRawValue(),
     });
   }
 
@@ -605,6 +654,30 @@ export class ListSettingsComponent implements OnChanges {
     return JSON.stringify({
       viewMode: this.viewForm.controls.viewMode.value,
       visibleFields: this.visibleFieldKeys,
+      publicFields: this.publicFieldKeys,
+    });
+  }
+
+  private createExternalLinkGroup(link?: {
+    url: string;
+    title?: string | null;
+    platform?: string | null;
+  }): FormGroup {
+    return this.formBuilder.nonNullable.group({
+      url: [link?.url || '', [Validators.required, Validators.maxLength(2000)]],
+      title: [link?.title || '', [Validators.maxLength(120)]],
+      platform: [link?.platform || '', [Validators.maxLength(40)]],
+    });
+  }
+
+  private externalLinkPayload(): Array<{ url: string; title?: string; platform?: string }> {
+    return this.externalLinks.getRawValue().map((value) => {
+      const link = value as { url: string; title: string; platform: string };
+      return {
+        url: link.url.trim(),
+        title: link.title.trim() || undefined,
+        platform: link.platform.trim() || undefined,
+      };
     });
   }
 

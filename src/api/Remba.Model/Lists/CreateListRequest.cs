@@ -45,6 +45,11 @@ public class UpdateListRequest
     /// When provided, replaces the list's custom entry properties.
     /// </summary>
     public List<ListAttributeDefinitionRequest>? Attributes { get; set; }
+
+    /// <summary>
+    /// When provided, replaces list-level external links. An empty list clears them.
+    /// </summary>
+    public List<ExternalLinkRequest>? ExternalLinks { get; set; }
 }
 
 public class ListAttributeDefinitionRequest
@@ -62,6 +67,21 @@ public class ListAttributeDefinitionRequest
     [Required]
     [MaxLength(20)]
     public string Type { get; set; } = ListAttributeTypes.Text;
+
+    public bool IsPublic { get; set; }
+}
+
+public class ExternalLinkRequest
+{
+    [Required]
+    [MaxLength(2000)]
+    public string Url { get; set; } = string.Empty;
+
+    [MaxLength(120)]
+    public string? Title { get; set; }
+
+    [MaxLength(40)]
+    public string? Platform { get; set; }
 }
 
 public class UpdateListViewSettingsRequest
@@ -76,4 +96,9 @@ public class UpdateListViewSettingsRequest
     public string? ViewMode { get; set; }
 
     public List<string>? VisibleFields { get; set; }
+
+    /// <summary>
+    /// When provided, replaces the built-in fields shown on the public list.
+    /// </summary>
+    public List<string>? PublicFields { get; set; }
 }

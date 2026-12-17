@@ -170,6 +170,11 @@ public class ListService : IListService
             EnsureCustomAttributesVisible(list);
         }
 
+        if (request.ExternalLinks is not null)
+        {
+            list.ExternalLinks = NormaliseExternalLinks(request.ExternalLinks);
+        }
+
         list.Edited = DateTime.UtcNow;
         list.ChangedByUserId = ownerId;
 
@@ -225,6 +230,11 @@ public class ListService : IListService
                 .Select(field => field.Trim().ToLowerInvariant())
                 .Distinct(StringComparer.Ordinal)
                 .ToList();
+        }
+
+        if (request.PublicFields is not null)
+        {
+            list.ViewSettings.PublicFields = NormalisePublicFields(request.PublicFields);
         }
 
         list.Edited = DateTime.UtcNow;
@@ -294,15 +304,18 @@ public class ListService : IListService
                     Name = attribute.Name,
                     Description = attribute.Description,
                     Type = attribute.Type,
+                    IsPublic = attribute.IsPublic,
                     Scope = attribute.Scope
                 })
                 .ToList(),
+            ExternalLinks = MapExternalLinks(list.ExternalLinks),
             ViewSettings = new ListViewSettingsDto
             {
                 SortBy = viewSettings.SortBy,
                 SortDirection = viewSettings.SortDirection,
                 ViewMode = viewSettings.ViewMode,
-                VisibleFields = [.. viewSettings.VisibleFields ?? []]
+                VisibleFields = [.. viewSettings.VisibleFields ?? []],
+                PublicFields = [.. viewSettings.PublicFields ?? []]
             },
             MyRole = role,
             IsOwned = string.Equals(role, ListShareRoles.Owner, StringComparison.Ordinal),
@@ -413,6 +426,7 @@ public class ListService : IListService
                     Name = name,
                     Description = NormaliseOptional(attribute.Description),
                     Type = type,
+                    IsPublic = attribute.IsPublic,
                     Scope = "entry"
                 });
         }
@@ -492,4 +506,60 @@ public class ListService : IListService
 
         return uri.AbsoluteUri;
     }
+
+    private static List<string> NormalisePublicFields(IEnumerable<string> fields)
+    {
+        var allowed = new HashSet<string>(PublicEntryFields.Allowed, StringComparer.OrdinalIgnoreCase);
+        return fields
+            .Where(field => !string.IsNullOrWhiteSpace(field))
+            .Select(field => field.Trim().ToLowerInvariant())
+            .Where(allowed.Contains)
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+    }
+
+    private static List<ExternalLinkDbo> NormaliseExternalLinks(IEnumerable<ExternalLinkRequest> links)
+    {
+        var normalised = new List<ExternalLinkDbo>();
+        foreach (var link in links)
+        {
+            if (normalised.Count >= 10)
+            {
+                throw new ArgumentException("A list can have at most 10 external links.");
+            }
+
+            var url = StringUtilities.NormalizeWhitespace(link.Url);
+            if (string.IsNullOrWhiteSpace(url))
+            {
+                throw new ArgumentException("External link URL is required.");
+            }
+
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)
+                || (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+            {
+                throw new ArgumentException("External links must be absolute http or https URLs.");
+            }
+
+            var platform = StringUtilities.NormalizeWhitespace(link.Platform).ToLowerInvariant();
+            normalised.Add(new ExternalLinkDbo
+            {
+                Url = uri.AbsoluteUri,
+                Title = NormaliseOptional(link.Title),
+                Platform = string.IsNullOrWhiteSpace(platform) ? null : platform
+            });
+        }
+
+        return normalised;
+    }
+
+    private static List<ExternalLinkDto> MapExternalLinks(IEnumerable<ExternalLinkDbo>? links) =>
+        (links ?? [])
+            .Where(link => !string.IsNullOrWhiteSpace(link.Url))
+            .Select(link => new ExternalLinkDto
+            {
+                Url = link.Url,
+                Title = link.Title,
+                Platform = link.Platform
+            })
+            .ToList();
 }

@@ -24,7 +24,13 @@ export const appConfig: ApplicationConfig = {
       cacheLocation: 'localstorage',
       useRefreshTokens: true,
       httpInterceptor: {
-        allowedList: [`${environment.apiBaseUrl}/api/*`],
+        allowedList: [
+          {
+            uriMatcher: (uri: string) => uri.includes('/api/public/'),
+            allowAnonymous: true,
+          },
+          `${environment.apiBaseUrl}/api/*`,
+        ],
       },
     }),
   ],

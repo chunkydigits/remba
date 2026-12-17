@@ -24,6 +24,22 @@
   width: 100%;
 }
 
+.account__social {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.account__social-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.account a {
+  color: var(--mat-sys-primary);
+}
+
 .account__form button[type='submit'] {
   align-self: stretch;
   min-height: 2.75rem;

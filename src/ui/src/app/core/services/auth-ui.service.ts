@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { Router } from '@angular/router';
 import { AuthService } from '@auth0/auth0-angular';
 import { BehaviorSubject, Observable, catchError, of, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -17,6 +18,7 @@ export class AuthUiService {
   constructor(
     private readonly auth: AuthService,
     private readonly userService: UserService,
+    private readonly router: Router,
   ) {
     this.isAuthenticated$ = this.auth.isAuthenticated$;
     this.isLoading$ = this.auth.isLoading$;
@@ -36,12 +38,12 @@ export class AuthUiService {
       .subscribe();
   }
 
-  login(): void {
+  login(target?: string): void {
     this.errorSubject.next(null);
 
     this.auth
       .loginWithRedirect({
-        appState: { target: '/' },
+        appState: { target: this.returnTarget(target) },
         authorizationParams: {
           redirect_uri: window.location.origin,
           audience: environment.auth0.audience,
@@ -55,6 +57,15 @@ export class AuthUiService {
         }),
       )
       .subscribe();
+  }
+
+  private returnTarget(target?: string): string {
+    const candidate = (target || this.router.url || '/').trim();
+    if (!candidate.startsWith('/') || candidate.startsWith('//')) {
+      return '/';
+    }
+
+    return candidate;
   }
 
   logout(): void {

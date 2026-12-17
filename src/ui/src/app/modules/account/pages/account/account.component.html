@@ -30,10 +30,39 @@
             <mat-option value="private">Private</mat-option>
             <mat-option value="public">Public</mat-option>
           </mat-select>
+          <mat-hint>A public profile shows your name, bio, social links, and public lists.</mat-hint>
         </mat-form-field>
+
+        <div class="account__social">
+          <p class="account__meta">Social links</p>
+          @for (group of socialProfileGroups; track $index) {
+            <div class="account__social-row" [formGroup]="group">
+              <mat-form-field appearance="outline">
+                <mat-label>Platform</mat-label>
+                <mat-select formControlName="platform">
+                  @for (platform of socialPlatforms; track platform.value) {
+                    <mat-option [value]="platform.value">{{ platform.label }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>URL</mat-label>
+                <input matInput type="url" formControlName="url" placeholder="https://" />
+              </mat-form-field>
+              <button mat-button type="button" (click)="removeSocialProfile($index)">Remove</button>
+            </div>
+          }
+          <button mat-stroked-button type="button" (click)="addSocialProfile()">Add social link</button>
+        </div>
 
         <button mat-flat-button color="primary" type="submit">Save changes</button>
       </form>
+
+      @if (user.profile.visibility === 'public') {
+        <p class="account__meta">
+          <a [routerLink]="['/', '@' + user.username]">View public profile</a>
+        </p>
+      }
 
       @if (saveSuccess) {
         <p class="account__success">Profile updated.</p>

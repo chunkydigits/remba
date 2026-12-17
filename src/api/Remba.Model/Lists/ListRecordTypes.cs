@@ -49,3 +49,32 @@ public static class ListAttributeTypes
     /// </summary>
     public const string List = "list";
 }
+
+/// <summary>
+/// Built-in entry fields an owner may choose to show on a public list.
+/// Name and image are always shown. Personal flags are not in this set.
+/// </summary>
+public static class PublicEntryFields
+{
+    public const string Author = "author";
+
+    public const string Director = "director";
+
+    public const string Actors = "actors";
+
+    public const string Genre = "genre";
+
+    public const string Themes = "themes";
+
+    public const string Link = "link";
+
+    public static readonly string[] Allowed =
+    [
+        Author,
+        Director,
+        Actors,
+        Genre,
+        Themes,
+        Link
+    ];
+}

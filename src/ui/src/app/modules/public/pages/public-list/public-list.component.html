@@ -1,0 +1,139 @@
+<app-page-template [title]="(view$ | async)?.list?.name || 'Public list'">
+  @if (addState$ | async; as addState) {
+    @if (addState.message) {
+      <p class="public-list__status" [class.public-list__status--error]="addState.error">
+        {{ addState.message }}
+      </p>
+    }
+  }
+
+  @if (view$ | async; as view) {
+    @if (view.error) {
+      <p class="public-list__status">{{ view.error }}</p>
+    } @else if (!view.list) {
+      <p class="public-list__status">This list is not available.</p>
+    } @else {
+      <article class="public-list">
+        <p class="public-list__owner">
+          A list by
+          @if (view.list.ownerProfilePublic) {
+            <a [routerLink]="['/', '@' + view.list.ownerUsername]">
+              {{ view.list.ownerDisplayName }}
+            </a>
+          } @else {
+            {{ view.list.ownerDisplayName }}
+          }
+          · read only
+        </p>
+
+        @if (view.list.description) {
+          <p class="public-list__description">{{ view.list.description }}</p>
+        }
+
+        @if (view.list.referralLink || view.list.externalLinks.length > 0) {
+          <ul class="public-list__links">
+            @if (view.list.referralLink) {
+              <li>
+                <a [href]="view.list.referralLink" target="_blank" rel="noopener noreferrer">
+                  Inspired by {{ view.list.referralLink }}
+                </a>
+              </li>
+            }
+            @for (link of view.list.externalLinks; track link.url) {
+              <li>
+                <a [href]="link.url" target="_blank" rel="noopener noreferrer">
+                  {{ link.title || link.platform || link.url }}
+                </a>
+              </li>
+            }
+          </ul>
+        }
+
+        @if (view.list.entries.length === 0) {
+          <p class="public-list__status">This list has no items yet.</p>
+        } @else {
+          <ul class="public-list__entries">
+            @for (entry of view.list.entries; track entry.id) {
+              <li class="public-list__entry">
+                @if (entry.imageUrl) {
+                  <img [src]="entry.imageUrl" alt="" />
+                }
+                <div class="public-list__entry-body">
+                  <h2>{{ entry.name }}</h2>
+                  @if (entry.author) {
+                    <p>{{ entry.author }}</p>
+                  }
+                  @if (entry.director) {
+                    <p>{{ entry.director }}</p>
+                  }
+                  @if (entry.actors) {
+                    <p>{{ entry.actors }}</p>
+                  }
+                  @if (entry.genre) {
+                    <p>{{ entry.genre }}</p>
+                  }
+                  @if (entry.themes) {
+                    <p>{{ entry.themes }}</p>
+                  }
+                  @if (entry.link) {
+                    <a [href]="entry.link" target="_blank" rel="noopener noreferrer">{{ entry.link }}</a>
+                  }
+                  @for (attribute of view.list.attributes; track attribute.key) {
+                    @if (attributeValue(entry, attribute)) {
+                      <p>
+                        <span>{{ attribute.name }}</span>
+                        {{ attributeValue(entry, attribute) }}
+                      </p>
+                    }
+                  }
+
+                  @if ((addingId$ | async) === entry.entityId) {
+                    <form
+                      class="public-list__add"
+                      [formGroup]="destinationForm"
+                      (ngSubmit)="addToOwnList(entry, view.list.entityType)"
+                    >
+                      @if (isAuthenticated$ | async) {
+                        @if (ownLists$ | async; as ownLists) {
+                          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                            <mat-label>Your list</mat-label>
+                            <mat-select formControlName="listId">
+                              <mat-option value="">Choose a list</mat-option>
+                              @for (ownList of ownLists; track ownList.id) {
+                                <mat-option [value]="ownList.id">{{ ownList.name }}</mat-option>
+                              }
+                            </mat-select>
+                          </mat-form-field>
+                        }
+                        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                          <mat-label>Or create a list</mat-label>
+                          <input matInput formControlName="newListName" />
+                        </mat-form-field>
+                        <div class="public-list__add-actions">
+                          <button mat-flat-button color="primary" type="submit">Add</button>
+                          <button mat-button type="button" (click)="cancelAdd()">Cancel</button>
+                        </div>
+                      }
+                    </form>
+                  } @else {
+                    @if (isAuthenticated$ | async) {
+                      <button mat-stroked-button type="button" (click)="startAdd(entry, true)">
+                        Add to my list
+                      </button>
+                    } @else {
+                      <button mat-stroked-button type="button" (click)="startAdd(entry, false)">
+                        Add to my list
+                      </button>
+                    }
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        }
+      </article>
+    }
+  } @else {
+    <p class="public-list__status">Loading list…</p>
+  }
+</app-page-template>

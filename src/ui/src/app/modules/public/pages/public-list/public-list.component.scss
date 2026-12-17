@@ -1,0 +1,102 @@
+.public-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  max-width: 42rem;
+}
+
+.public-list__owner,
+.public-list__description,
+.public-list__status,
+.public-list__entry p,
+.public-list__entry h2 {
+  margin: 0;
+}
+
+.public-list__owner,
+.public-list__status,
+.public-list__entry p {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.public-list__status--error {
+  color: var(--mat-sys-error);
+}
+
+.public-list__description {
+  font: var(--mat-sys-body-large);
+  white-space: pre-wrap;
+}
+
+.public-list__links,
+.public-list__entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.public-list__entry {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding: 0.75rem 0;
+  border-top: 1px solid color-mix(in srgb, var(--mat-sys-outline-variant) 70%, transparent);
+}
+
+.public-list__entry img {
+  width: 3.5rem;
+  height: 5rem;
+  object-fit: cover;
+  border-radius: 0.25rem;
+  flex: 0 0 auto;
+}
+
+.public-list__entry-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.public-list__entry h2 {
+  font: var(--mat-sys-title-medium);
+}
+
+.public-list__entry a,
+.public-list__links a,
+.public-list__owner a {
+  color: var(--mat-sys-primary);
+  overflow-wrap: anywhere;
+}
+
+.public-list__entry p span {
+  font: var(--mat-sys-label-medium);
+  margin-right: 0.35rem;
+}
+
+.public-list__add {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.35rem;
+}
+
+.public-list__add mat-form-field {
+  width: 100%;
+}
+
+.public-list__add-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.public-list__add-actions button,
+.public-list__entry > .public-list__entry-body > button {
+  min-height: 2.75rem;
+}

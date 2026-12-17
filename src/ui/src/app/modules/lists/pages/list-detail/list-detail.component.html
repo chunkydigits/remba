@@ -172,6 +172,25 @@
     }
 
     <section class="list-detail">
+      @if (list.visibility === 'public' && list.isOwned && (owner$ | async); as owner) {
+        <p class="list-detail__referral">
+          Public page
+          <a [routerLink]="['/', '@' + owner.username, list.id]">
+            /&#64;{{ owner.username }}/{{ list.id }}
+          </a>
+        </p>
+      }
+      @if (list.externalLinks?.length) {
+        <ul class="list-detail__referral">
+          @for (link of list.externalLinks; track link.url) {
+            <li>
+              <a [href]="link.url" target="_blank" rel="noopener noreferrer">
+                {{ link.title || link.platform || link.url }}
+              </a>
+            </li>
+          }
+        </ul>
+      }
       @if (list.referralLink) {
         <p class="list-detail__referral">
           Inspired by

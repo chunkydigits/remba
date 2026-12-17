@@ -54,13 +54,40 @@
                 <mat-option value="private">Private</mat-option>
                 <mat-option value="public">Public</mat-option>
               </mat-select>
+              <mat-hint>Public lists are readable by anyone with the link. Personal fields stay private.</mat-hint>
             </mat-form-field>
+
+            <div class="list-settings__links">
+              <p class="list-settings__hint">
+                External links, such as a video or article about this list.
+              </p>
+              @for (group of externalLinkGroups; track $index) {
+                <div class="list-settings__link" [formGroup]="group">
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>URL</mat-label>
+                    <input matInput type="url" formControlName="url" placeholder="https://" />
+                  </mat-form-field>
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>Title</mat-label>
+                    <input matInput formControlName="title" />
+                  </mat-form-field>
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>Platform</mat-label>
+                    <input matInput formControlName="platform" placeholder="YouTube, article…" />
+                  </mat-form-field>
+                  <button mat-button type="button" (click)="removeExternalLink($index)">Remove</button>
+                </div>
+              }
+              <button mat-stroked-button type="button" (click)="addExternalLink()">
+                Add external link
+              </button>
+            </div>
 
             <button
               mat-flat-button
               color="primary"
               type="submit"
-              [disabled]="detailsForm.invalid || !detailsDirty"
+              [disabled]="detailsForm.invalid || externalLinks.invalid || !detailsDirty"
             >
               Save details
             </button>
@@ -104,6 +131,13 @@
                       }
                     </span>
                   </div>
+                  <mat-checkbox
+                    [checked]="!!property.isPublic"
+                    (change)="onTogglePropertyPublic(property.key, $event.checked)"
+                    color="primary"
+                  >
+                    Public
+                  </mat-checkbox>
                   <button
                     mat-icon-button
                     type="button"
@@ -199,6 +233,22 @@
                   [checked]="isFieldVisible(field.key)"
                   [disabled]="field.key === 'name'"
                   (change)="onToggleField(field.key, $event.checked)"
+                  color="primary"
+                >
+                  {{ field.label }}
+                </mat-checkbox>
+              }
+            </fieldset>
+
+            <fieldset class="list-settings__fields">
+              <legend>Show on the public page</legend>
+              <p class="list-settings__hint">
+                Name and image are always shown. Read, visited, and seen stay on your copy only.
+              </p>
+              @for (field of publicFieldOptions; track field.key) {
+                <mat-checkbox
+                  [checked]="isPublicField(field.key)"
+                  (change)="onTogglePublicField(field.key, $event.checked)"
                   color="primary"
                 >
                   {{ field.label }}

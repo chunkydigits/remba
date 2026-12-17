@@ -14,6 +14,8 @@ public class ListDto
 
     public string? ReferralLink { get; set; }
 
+    public List<ExternalLinkDto> ExternalLinks { get; set; } = [];
+
     public string? EntityType { get; set; }
 
     public List<ListAttributeDefinitionDto> Attributes { get; set; } = [];
@@ -46,6 +48,8 @@ public class ListAttributeDefinitionDto
 
     public string Type { get; set; } = ListAttributeTypes.Text;
 
+    public bool IsPublic { get; set; }
+
     public string Scope { get; set; } = "entry";
 }
 
@@ -58,6 +62,17 @@ public class ListViewSettingsDto
     public string ViewMode { get; set; } = ListViewModes.List;
 
     public List<string> VisibleFields { get; set; } = [];
+
+    public List<string> PublicFields { get; set; } = [];
+}
+
+public class ExternalLinkDto
+{
+    public string Url { get; set; } = string.Empty;
+
+    public string? Title { get; set; }
+
+    public string? Platform { get; set; }
 }
 
 public class ListSummaryDto

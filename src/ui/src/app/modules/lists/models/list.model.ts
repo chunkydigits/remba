@@ -66,15 +66,23 @@ export interface ListViewSettings {
   sortDirection: 'ascending' | 'descending' | string;
   viewMode: 'list' | 'grid' | string;
   visibleFields?: string[];
+  publicFields?: string[];
 }
 
 export type ListAttributeType = 'text' | 'number' | 'boolean' | 'url' | 'list';
+
+export interface ExternalLink {
+  url: string;
+  title?: string | null;
+  platform?: string | null;
+}
 
 export interface ListAttributeDefinition {
   key: string;
   name: string;
   description?: string | null;
   type: ListAttributeType | string;
+  isPublic?: boolean;
   scope?: string;
 }
 
@@ -86,6 +94,7 @@ export interface ListDetail {
   visibility: 'private' | 'public' | string;
   entityType?: string | null;
   referralLink?: string | null;
+  externalLinks?: ExternalLink[];
   attributes?: ListAttributeDefinition[];
   viewSettings: ListViewSettings;
   myRole?: ListShareRole;
@@ -110,11 +119,17 @@ export interface UpdateListRequest {
   entityType?: string;
   visibility?: string;
   referralLink?: string;
+  externalLinks?: Array<{
+    url: string;
+    title?: string;
+    platform?: string;
+  }>;
   attributes?: Array<{
     key?: string;
     name: string;
     description?: string;
     type: ListAttributeType | string;
+    isPublic?: boolean;
   }>;
 }
 
@@ -131,6 +146,7 @@ export interface UpdateListViewSettingsRequest {
   sortDirection?: string;
   viewMode?: string;
   visibleFields?: string[];
+  publicFields?: string[];
 }
 
 export type ListFieldKey =
@@ -179,6 +195,15 @@ export interface ListFieldOption {
   key: ListFieldKey;
   label: string;
 }
+
+export const PUBLIC_ENTRY_FIELD_OPTIONS: ListFieldOption[] = [
+  { key: 'author', label: 'Author' },
+  { key: 'director', label: 'Director' },
+  { key: 'actors', label: 'Actors' },
+  { key: 'genre', label: 'Genre' },
+  { key: 'themes', label: 'Themes' },
+  { key: 'link', label: 'Link' },
+];
 
 export const LIST_FIELD_OPTIONS: ListFieldOption[] = [
   { key: 'name', label: 'Name' },

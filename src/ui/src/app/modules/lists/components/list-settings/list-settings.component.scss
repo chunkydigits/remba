@@ -28,6 +28,21 @@
   margin-block: 0.35rem 0.65rem;
 }
 
+.list-settings__links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.list-settings__link {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--mat-sys-outline-variant) 70%, transparent);
+  border-radius: 0.5rem;
+}
+
 .list-settings__fields {
   margin: 0;
   padding: 0.75rem;

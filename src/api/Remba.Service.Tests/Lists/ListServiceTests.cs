@@ -251,6 +251,86 @@ public class ListServiceTests
     }
 
     [Fact]
+    public async Task UpdateAsync_WhenExternalLinksProvided_ThenShouldKeepOnlyHttpLinks()
+    {
+        var existing = new ListDbo
+        {
+            Id = "list1",
+            OwnerId = "user1",
+            RecordType = ListRecordTypes.List,
+            Name = "Books",
+            Visibility = ListVisibility.Private,
+            Configuration = new ListConfigurationDbo(),
+            ViewSettings = new ListViewSettingsDbo(),
+            Added = DateTime.UtcNow.AddDays(-1),
+            AddedByUserId = "user1"
+        };
+
+        _repository
+            .Setup(repository => repository.GetByIdAsync("user1", "list1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existing);
+        _repository
+            .Setup(repository => repository.UpdateAsync(It.IsAny<ListDbo>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ListDbo list, CancellationToken _) => list);
+
+        var service = CreateService();
+
+        var result = await service.UpdateAsync(
+            "user1",
+            "list1",
+            new UpdateListRequest
+            {
+                ExternalLinks =
+                [
+                    new ExternalLinkRequest
+                    {
+                        Url = " https://example.com/video ",
+                        Title = " The video ",
+                        Platform = "YouTube"
+                    }
+                ]
+            });
+
+        var link = Assert.Single(result.ExternalLinks);
+        Assert.Equal("https://example.com/video", link.Url);
+        Assert.Equal("The video", link.Title);
+        Assert.Equal("youtube", link.Platform);
+    }
+
+    [Fact]
+    public async Task UpdateViewSettingsAsync_WhenPublicFieldsIncludePersonalFlags_ThenShouldDropThem()
+    {
+        var existing = new ListDbo
+        {
+            Id = "list1",
+            OwnerId = "user1",
+            RecordType = ListRecordTypes.List,
+            Name = "Films",
+            Visibility = ListVisibility.Public,
+            Configuration = new ListConfigurationDbo(),
+            ViewSettings = new ListViewSettingsDbo(),
+            Added = DateTime.UtcNow.AddDays(-1),
+            AddedByUserId = "user1"
+        };
+
+        _repository
+            .Setup(repository => repository.GetByIdAsync("user1", "list1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existing);
+        _repository
+            .Setup(repository => repository.UpdateAsync(It.IsAny<ListDbo>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ListDbo list, CancellationToken _) => list);
+
+        var service = CreateService();
+
+        var result = await service.UpdateViewSettingsAsync(
+            "user1",
+            "list1",
+            new UpdateListViewSettingsRequest { PublicFields = ["director", "seen", "read"] });
+
+        Assert.Equal(["director"], result.ViewSettings.PublicFields);
+    }
+
+    [Fact]
     public async Task DeleteAsync_WhenOwned_ThenShouldDelete()
     {
         var existing = new ListDbo

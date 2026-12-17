@@ -21,6 +21,7 @@ import {
 import { ConfirmDialogComponent } from '../../../../components/confirm-dialog/confirm-dialog.component';
 import { PageTemplateComponent } from '../../../../components/page-template/page-template.component';
 import { MaterialModule } from '../../../../core/material.module';
+import { UserService } from '../../../../core/services/user.service';
 import { ListService } from '../../services/list.service';
 import { EntryService } from '../../services/entry.service';
 import {
@@ -60,6 +61,11 @@ export class ListDetailComponent {
   private readonly dialog = inject(MatDialog);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly userService = inject(UserService);
+
+  readonly owner$ = this.userService.loadCurrentUser().pipe(
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
 
   private readonly listReload$ = new BehaviorSubject<void>(undefined);
   private readonly deleteEntryRequests = new Subject<string>();

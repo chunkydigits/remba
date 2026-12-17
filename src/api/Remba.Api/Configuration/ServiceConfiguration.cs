@@ -66,6 +66,7 @@ public static class ServiceConfiguration
         services.AddScoped<IEntityTypeService, EntityTypeService>();
         services.AddScoped<IEntryService, EntryService>();
         services.AddScoped<IListService, ListService>();
+        services.AddScoped<IPublicCatalogService, PublicCatalogService>();
         services.AddScoped<IListShareService, ListShareService>();
         services.AddScoped<IListInviteService, ListInviteService>();
         services.AddScoped<IShareGroupService, ShareGroupService>();

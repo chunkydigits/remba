@@ -1,0 +1,205 @@
+import { AsyncPipe } from '@angular/common';
+import { Component, OnDestroy, inject } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Meta, Title } from '@angular/platform-browser';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import {
+  Observable,
+  Subject,
+  catchError,
+  map,
+  of,
+  shareReplay,
+  startWith,
+  switchMap,
+  tap,
+} from 'rxjs';
+import { PageTemplateComponent } from '../../../../components/page-template/page-template.component';
+import { MaterialModule } from '../../../../core/material.module';
+import { AuthUiService } from '../../../../core/services/auth-ui.service';
+import { EntryService } from '../../../lists/services/entry.service';
+import { ListService } from '../../../lists/services/list.service';
+import { ListDetail, ListSummary } from '../../../lists/models/list.model';
+import { PublicAttribute, PublicEntry, PublicList } from '../../models/public-catalog.model';
+import { PublicCatalogService } from '../../services/public-catalog.service';
+
+interface ListView {
+  list: PublicList | null;
+  error: string;
+}
+
+interface AddState {
+  busy: boolean;
+  message: string;
+  error: boolean;
+}
+
+interface AddAction {
+  entry: PublicEntry;
+  listId: string;
+  newListName: string;
+  entityType?: string | null;
+}
+
+@Component({
+  selector: 'app-public-list',
+  imports: [AsyncPipe, ReactiveFormsModule, RouterLink, MaterialModule, PageTemplateComponent],
+  templateUrl: './public-list.component.html',
+  styleUrl: './public-list.component.scss',
+})
+export class PublicListComponent implements OnDestroy {
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly catalog = inject(PublicCatalogService);
+  private readonly lists = inject(ListService);
+  private readonly entries = inject(EntryService);
+  private readonly authUi = inject(AuthUiService);
+  private readonly formBuilder = inject(FormBuilder);
+  private readonly title = inject(Title);
+  private readonly meta = inject(Meta);
+  private readonly addActions = new Subject<AddAction>();
+
+  readonly isAuthenticated$ = this.authUi.isAuthenticated$;
+  readonly destinationForm = this.formBuilder.nonNullable.group({
+    listId: [''],
+    newListName: ['', [Validators.maxLength(120)]],
+  });
+
+  readonly view$: Observable<ListView> = this.route.paramMap.pipe(
+    switchMap((params) => {
+      const username = (params.get('username') || '').replace(/^@/, '');
+      const listId = params.get('listId') || '';
+      return this.catalog.getList(username, listId).pipe(
+        map((list) => ({ list, error: '' })),
+        catchError((error) =>
+          of({
+            list: null,
+            error: error?.status === 404 ? '' : 'Unable to load this list.',
+          }),
+        ),
+      );
+    }),
+    tap((view) => this.applyMeta(view.list)),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
+
+  readonly addingId$ = this.route.queryParamMap.pipe(
+    map((params) => (params.get('add') || '').trim()),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
+
+  readonly ownLists$: Observable<ListSummary[]> = this.isAuthenticated$.pipe(
+    switchMap((isAuthenticated) => (isAuthenticated ? this.lists.getOwnLists() : of([]))),
+    catchError(() => of([])),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
+
+  readonly addState$: Observable<AddState> = this.addActions.pipe(
+    switchMap((action) => this.performAdd(action)),
+  );
+
+  ngOnDestroy(): void {
+    this.applyMeta(null);
+  }
+
+  attributeValue(entry: PublicEntry, attribute: PublicAttribute): string {
+    const value = entry.attributes?.[attribute.key];
+    if (value === null || value === undefined || value === '') {
+      return '';
+    }
+
+    return String(value);
+  }
+
+  startAdd(entry: PublicEntry, isAuthenticated: boolean): void {
+    const target = this.router
+      .createUrlTree([], {
+        queryParams: { add: entry.entityId },
+        queryParamsHandling: 'merge',
+      })
+      .toString();
+
+    if (!isAuthenticated) {
+      this.authUi.login(target);
+      return;
+    }
+
+    void this.router.navigateByUrl(target);
+  }
+
+  cancelAdd(): void {
+    void this.router.navigate([], {
+      queryParams: { add: null },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  addToOwnList(entry: PublicEntry, entityType: string | null | undefined): void {
+    const value = this.destinationForm.getRawValue();
+    this.addActions.next({
+      entry,
+      listId: value.listId.trim(),
+      newListName: value.newListName.trim(),
+      entityType,
+    });
+  }
+
+  private performAdd(action: AddAction): Observable<AddState> {
+    if (!action.listId && !action.newListName) {
+      return of({ busy: false, message: 'Choose a list or name a new one.', error: true });
+    }
+
+    const destination$: Observable<ListDetail | null> = action.listId
+      ? of(null)
+      : this.lists.create({
+          name: action.newListName,
+          entityType: action.entityType || undefined,
+          visibility: 'private',
+        });
+
+    return destination$.pipe(
+      switchMap((created) =>
+        this.entries.create(created?.id || action.listId, {
+          name: action.entry.name,
+          entityId: action.entry.entityId || undefined,
+          identifier:
+            action.entry.identifierType && action.entry.identifierValue
+              ? { type: action.entry.identifierType, value: action.entry.identifierValue }
+              : undefined,
+          imageUrl: action.entry.imageUrl || undefined,
+          link: action.entry.link || undefined,
+        }),
+      ),
+      map(() => ({ busy: false, message: 'Added to your list.', error: false })),
+      catchError((error) =>
+        of({
+          busy: false,
+          message: error?.error?.message || 'Unable to add this item.',
+          error: true,
+        }),
+      ),
+      startWith({ busy: true, message: '', error: false }),
+    );
+  }
+
+  private applyMeta(list: PublicList | null): void {
+    if (!list) {
+      this.title.setTitle('Remba');
+      this.meta.removeTag("property='og:title'");
+      this.meta.removeTag("property='og:description'");
+      this.meta.removeTag("property='og:url'");
+      this.meta.removeTag("name='description'");
+      return;
+    }
+
+    const description =
+      list.description?.trim() || `A public list by ${list.ownerDisplayName} on Remba.`;
+    const pageTitle = `${list.name} · @${list.ownerUsername}`;
+    this.title.setTitle(`${pageTitle} · Remba`);
+    this.meta.updateTag({ name: 'description', content: description });
+    this.meta.updateTag({ property: 'og:title', content: pageTitle });
+    this.meta.updateTag({ property: 'og:description', content: description });
+    this.meta.updateTag({ property: 'og:type', content: 'article' });
+    this.meta.updateTag({ property: 'og:url', content: window.location.href });
+  }
+}

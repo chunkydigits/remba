@@ -1,0 +1,57 @@
+<app-page-template [title]="(view$ | async)?.profile?.displayName || 'Profile'">
+  @if (view$ | async; as view) {
+    @if (view.error) {
+      <p class="public-profile__status">{{ view.error }}</p>
+    } @else if (!view.profile) {
+      <p class="public-profile__status">This profile is not available.</p>
+    } @else {
+      <article class="public-profile">
+        <header class="public-profile__header">
+          @if (view.profile.image) {
+            <img class="public-profile__image" [src]="view.profile.image" alt="" />
+          }
+          <div>
+            <h2 class="public-profile__name">{{ view.profile.displayName }}</h2>
+            <p class="public-profile__username">&#64;{{ view.profile.username }}</p>
+          </div>
+        </header>
+
+        @if (view.profile.bio) {
+          <p class="public-profile__bio">{{ view.profile.bio }}</p>
+        }
+
+        @if (view.profile.socialProfiles.length > 0) {
+          <ul class="public-profile__social">
+            @for (profile of view.profile.socialProfiles; track profile.url) {
+              <li>
+                <a [href]="profile.url" target="_blank" rel="noopener noreferrer">
+                  {{ profile.platform }}
+                </a>
+              </li>
+            }
+          </ul>
+        }
+
+        <section class="public-profile__lists" aria-label="Public lists">
+          <h3>Public lists</h3>
+          @if (view.profile.lists.length === 0) {
+            <p class="public-profile__status">No public lists yet.</p>
+          } @else {
+            <ul>
+              @for (list of view.profile.lists; track list.id) {
+                <li>
+                  <a [routerLink]="['/', '@' + view.profile.username, list.id]">{{ list.name }}</a>
+                  @if (list.description) {
+                    <p>{{ list.description }}</p>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      </article>
+    }
+  } @else {
+    <p class="public-profile__status">Loading profile…</p>
+  }
+</app-page-template>
