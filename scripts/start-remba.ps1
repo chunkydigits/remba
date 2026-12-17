@@ -33,6 +33,40 @@ function Write-Step {
     Write-Host "==> $Message" -ForegroundColor Cyan
 }
 
+function Start-TitledPowerShell {
+    param(
+        [Parameter(Mandatory)]
+        [string]$Title,
+
+        [Parameter(Mandatory)]
+        [string]$Command
+    )
+
+    # ng serve and dotnet call SetConsoleTitle while they run, which replaces
+    # a title set only at startup. A same-process runspace puts it back.
+    $escapedTitle = $Title.Replace("'", "''")
+    $prefix = @"
+[Console]::Title = '$escapedTitle'
+`$Host.UI.RawUI.WindowTitle = '$escapedTitle'
+`$titleKeeper = [powershell]::Create().AddScript({
+    param(`$windowTitle)
+    while (`$true) {
+        try { [Console]::Title = `$windowTitle } catch { }
+        Start-Sleep -Milliseconds 500
+    }
+}).AddArgument('$escapedTitle')
+`$null = `$titleKeeper.BeginInvoke()
+
+"@
+
+    Start-Process -FilePath "powershell.exe" -ArgumentList @(
+        "-NoExit",
+        "-NoProfile",
+        "-ExecutionPolicy", "Bypass",
+        "-Command", ($prefix + $Command)
+    ) | Out-Null
+}
+
 function Test-PortListening {
     param(
         [string]$HostName = "localhost",
@@ -114,12 +148,7 @@ Write-Host 'Starting Remba UI on http://localhost:$UiPort (SSL disabled)...' -Fo
 npm start -- --port $UiPort --ssl false --host localhost
 "@
 
-    Start-Process -FilePath "powershell.exe" -ArgumentList @(
-        "-NoExit",
-        "-NoProfile",
-        "-ExecutionPolicy", "Bypass",
-        "-Command", $uiCommand
-    ) | Out-Null
+    Start-TitledPowerShell -Title "Remba: UI" -Command $uiCommand
 
     Write-Host "UI starting in a new window." -ForegroundColor Green
 }
@@ -142,15 +171,12 @@ Write-Host 'Starting Remba API...' -ForegroundColor Cyan
 dotnet run --project '$apiProject' --launch-profile https
 "@
 
-    Start-Process -FilePath "powershell.exe" -ArgumentList @(
-        "-NoExit",
-        "-NoProfile",
-        "-ExecutionPolicy", "Bypass",
-        "-Command", $apiCommand
-    ) | Out-Null
+    Start-TitledPowerShell -Title "Remba: API" -Command $apiCommand
 
     Write-Host "API starting in a new window." -ForegroundColor Green
 }
+
+try { [Console]::Title = "Remba" } catch { }
 
 Write-Host "Remba local environment" -ForegroundColor White
 Write-Host "Repo: $repoRoot"
