@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import {
   CreateListInviteRequest,
+  CopyPublicListRequest,
   CreateListRequest,
   CreateShareGroupRequest,
   ListDetail,
@@ -38,6 +39,11 @@ export class ListService {
 
   create(request: CreateListRequest): Observable<ListDetail> {
     return this.http.post<ListDetail>(this.baseUrl, request);
+  }
+
+  copyPublic(username: string, listId: string): Observable<ListDetail> {
+    const request: CopyPublicListRequest = { username, listId };
+    return this.http.post<ListDetail>(`${this.baseUrl}/from-public`, request);
   }
 
   update(listId: string, request: UpdateListRequest): Observable<ListDetail> {

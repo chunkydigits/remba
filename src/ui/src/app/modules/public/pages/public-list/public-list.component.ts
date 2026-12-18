@@ -2,16 +2,19 @@ import { AsyncPipe } from '@angular/common';
 import { Component, OnDestroy, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Meta, Title } from '@angular/platform-browser';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
 import {
   Observable,
   Subject,
   catchError,
+  combineLatest,
+  filter,
   map,
   of,
   shareReplay,
   startWith,
   switchMap,
+  take,
   tap,
 } from 'rxjs';
 import { PageTemplateComponent } from '../../../../components/page-template/page-template.component';
@@ -58,6 +61,7 @@ export class PublicListComponent implements OnDestroy {
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
   private readonly addActions = new Subject<AddAction>();
+  private readonly copyActions = new Subject<PublicList>();
 
   readonly isAuthenticated$ = this.authUi.isAuthenticated$;
   readonly destinationForm = this.formBuilder.nonNullable.group({
@@ -98,6 +102,33 @@ export class PublicListComponent implements OnDestroy {
     switchMap((action) => this.performAdd(action)),
   );
 
+  readonly copyState$: Observable<AddState> = this.copyActions.pipe(
+    switchMap((list) => this.performCopy(list)),
+    startWith({ busy: false, message: '', error: false }),
+    shareReplay({ bufferSize: 1, refCount: true }),
+  );
+
+  readonly copyKickoff$ = combineLatest([
+    this.view$,
+    this.route.queryParamMap,
+    this.isAuthenticated$,
+  ]).pipe(
+    filter(
+      (state): state is [ListView & { list: PublicList }, ParamMap, boolean] =>
+        state[2] && state[1].get('copy') === '1' && !!state[0].list,
+    ),
+    take(1),
+    tap(([view]) => {
+      this.copyActions.next(view.list);
+      void this.router.navigate([], {
+        queryParams: { copy: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+    }),
+    map(() => true),
+  );
+
   ngOnDestroy(): void {
     this.applyMeta(null);
   }
@@ -134,6 +165,21 @@ export class PublicListComponent implements OnDestroy {
     });
   }
 
+  copyList(list: PublicList, isAuthenticated: boolean): void {
+    if (!isAuthenticated) {
+      const target = this.router
+        .createUrlTree([], {
+          queryParams: { copy: '1' },
+          queryParamsHandling: 'merge',
+        })
+        .toString();
+      this.authUi.login(target);
+      return;
+    }
+
+    this.copyActions.next(list);
+  }
+
   addToOwnList(entry: PublicEntry, entityType: string | null | undefined): void {
     const value = this.destinationForm.getRawValue();
     this.addActions.next({
@@ -142,6 +188,23 @@ export class PublicListComponent implements OnDestroy {
       newListName: value.newListName.trim(),
       entityType,
     });
+  }
+
+  private performCopy(list: PublicList): Observable<AddState> {
+    return this.lists.copyPublic(list.ownerUsername, list.id).pipe(
+      tap((created) => {
+        void this.router.navigate(['/lists', created.id]);
+      }),
+      map(() => ({ busy: false, message: 'Copied to your lists.', error: false })),
+      catchError((error) =>
+        of({
+          busy: false,
+          message: error?.error?.message || 'Unable to copy this list.',
+          error: true,
+        }),
+      ),
+      startWith({ busy: true, message: 'Copying list…', error: false }),
+    );
   }
 
   private performAdd(action: AddAction): Observable<AddState> {

@@ -32,6 +32,27 @@ export const routes: Routes = [
     pathMatch: 'full',
     loadChildren: () => import('./modules/home/home.routes').then((m) => m.HOME_ROUTES),
   },
+  // Public site pages. No auth guard: these URLs must open without signing in.
+  {
+    path: 'about',
+    loadComponent: () =>
+      import('./modules/site/pages/about/about.component').then((m) => m.AboutComponent),
+  },
+  {
+    path: 'contact',
+    loadComponent: () =>
+      import('./modules/site/pages/contact/contact.component').then((m) => m.ContactComponent),
+  },
+  {
+    path: 'privacy',
+    loadComponent: () =>
+      import('./modules/site/pages/privacy/privacy.component').then((m) => m.PrivacyComponent),
+  },
+  {
+    path: 'terms',
+    loadComponent: () =>
+      import('./modules/site/pages/terms/terms.component').then((m) => m.TermsComponent),
+  },
   {
     path: 'account',
     canActivate: [authGuard],

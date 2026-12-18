@@ -1,4 +1,14 @@
 <app-page-template [title]="(view$ | async)?.list?.name || 'Public list'">
+  @if (copyKickoff$ | async) {}
+
+  @if (copyState$ | async; as copyState) {
+    @if (copyState.message) {
+      <p class="public-list__status" [class.public-list__status--error]="copyState.error">
+        {{ copyState.message }}
+      </p>
+    }
+  }
+
   @if (addState$ | async; as addState) {
     @if (addState.message) {
       <p class="public-list__status" [class.public-list__status--error]="addState.error">
@@ -25,6 +35,28 @@
           }
           · read only
         </p>
+
+        <div class="public-list__copy">
+          @if (isAuthenticated$ | async) {
+            @if (copyState$ | async; as copyState) {
+              <button
+                mat-flat-button
+                color="primary"
+                type="button"
+                [disabled]="copyState.busy"
+                aria-label="Copy this list to my lists"
+                (click)="copyList(view.list, true)"
+              >
+                Copy to my lists
+              </button>
+            }
+          } @else {
+            <button mat-flat-button color="primary" type="button" (click)="copyList(view.list, false)">
+              Copy to my lists
+            </button>
+          }
+          <p>This list can't be reordered or edited. Copy it to keep your own version.</p>
+        </div>
 
         @if (view.list.description) {
           <p class="public-list__description">{{ view.list.description }}</p>

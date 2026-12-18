@@ -160,7 +160,13 @@ public class ListService : IListService
 
         if (request.Visibility is not null)
         {
-            list.Visibility = NormaliseVisibility(request.Visibility);
+            var visibility = NormaliseVisibility(request.Visibility);
+            if (visibility == ListVisibility.Public && IsCopy(list))
+            {
+                throw new ArgumentException("Copied lists can't be published.");
+            }
+
+            list.Visibility = visibility;
         }
 
         if (request.Attributes is not null)
@@ -319,6 +325,7 @@ public class ListService : IListService
             },
             MyRole = role,
             IsOwned = string.Equals(role, ListShareRoles.Owner, StringComparison.Ordinal),
+            IsCopy = IsCopy(list),
             ShareLabel = shareLabel,
             Members = members.ToList(),
             Added = list.Added,
@@ -337,10 +344,14 @@ public class ListService : IListService
             ReferralLink = list.ReferralLink,
             MyRole = role,
             IsOwned = string.Equals(role, ListShareRoles.Owner, StringComparison.Ordinal),
+            IsCopy = IsCopy(list),
             ShareLabel = shareLabel,
             Added = list.Added,
             Edited = list.Edited
         };
+
+    private static bool IsCopy(ListDbo list) =>
+        !string.IsNullOrWhiteSpace(list.CopiedFromListId);
 
     private static string NormaliseVisibility(string? visibility)
     {

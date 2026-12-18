@@ -110,6 +110,10 @@ export class ListSettingsComponent implements OnChanges {
     return this.list?.isOwned === false;
   }
 
+  get isCopy(): boolean {
+    return this.list?.isCopy === true;
+  }
+
   get detailsDirty(): boolean {
     return this.serialiseDetails() !== this.detailsBaseline;
   }
@@ -140,7 +144,7 @@ export class ListSettingsComponent implements OnChanges {
       description: this.list.description,
       referralLink: this.list.referralLink || '',
       entityType: this.list.entityType || '',
-      visibility: this.list.visibility || 'private',
+      visibility: this.list.isCopy ? 'private' : this.list.visibility || 'private',
     });
 
     this.viewForm.patchValue({
@@ -577,7 +581,7 @@ export class ListSettingsComponent implements OnChanges {
       description: value.description,
       referralLink: value.referralLink.trim(),
       entityType: value.entityType || undefined,
-      visibility: value.visibility,
+      visibility: this.isCopy ? 'private' : value.visibility,
       externalLinks: this.externalLinkPayload(),
     });
   }

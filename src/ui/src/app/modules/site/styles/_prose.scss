@@ -1,0 +1,48 @@
+@mixin grid {
+  display: grid;
+  gap: 1rem;
+  align-items: stretch;
+
+  @media (min-width: 960px) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@mixin block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+  margin: 0;
+  padding: 1.15rem 1.2rem 1.25rem;
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--mat-sys-surface-container) 92%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mat-sys-outline-variant) 70%, transparent);
+
+  h2 {
+    margin: 0;
+    font: var(--mat-sys-title-medium);
+  }
+
+  p,
+  li {
+    margin: 0;
+    font: var(--mat-sys-body-large);
+  }
+
+  ul {
+    margin: 0;
+    padding-left: 1.15rem;
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  a {
+    color: var(--mat-sys-primary);
+  }
+}
+
+@mixin highlight {
+  background: color-mix(in srgb, #17b07a 16%, var(--mat-sys-surface-container));
+  border-color: color-mix(in srgb, #17b07a 42%, transparent);
+}

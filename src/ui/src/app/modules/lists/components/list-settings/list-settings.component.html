@@ -52,9 +52,13 @@
               <mat-label>Visibility</mat-label>
               <mat-select formControlName="visibility">
                 <mat-option value="private">Private</mat-option>
-                <mat-option value="public">Public</mat-option>
+                <mat-option value="public" [disabled]="isCopy">Public</mat-option>
               </mat-select>
-              <mat-hint>Public lists are readable by anyone with the link. Personal fields stay private.</mat-hint>
+              @if (isCopy) {
+                <mat-hint>This list is a copy, so it can't be published.</mat-hint>
+              } @else {
+                <mat-hint>Public lists are readable by anyone with the link. Personal fields stay private.</mat-hint>
+              }
             </mat-form-field>
 
             <div class="list-settings__links">

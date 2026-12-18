@@ -126,6 +126,225 @@ public class PublicCatalogService : IPublicCatalogService
         };
     }
 
+    public async Task<ListDto?> CopyListAsync(
+        string copierUserId,
+        string username,
+        string listId,
+        CancellationToken cancellationToken = default)
+    {
+        if (StringUtilities.IsNullOrWhiteSpace(copierUserId))
+        {
+            throw new ArgumentException("User id is required.", nameof(copierUserId));
+        }
+
+        var snapshot = await GetListAsync(username, listId, cancellationToken).ConfigureAwait(false);
+        if (snapshot is null)
+        {
+            return null;
+        }
+
+        var sourceUser = await FindUserAsync(username, cancellationToken).ConfigureAwait(false);
+        var source = sourceUser is null
+            ? null
+            : await _listRepository
+                .GetByIdAsync(sourceUser.Id, snapshot.Id, cancellationToken)
+                .ConfigureAwait(false);
+        if (source is null || sourceUser is null || !IsPublicList(source))
+        {
+            return null;
+        }
+
+        var now = DateTime.UtcNow;
+        var copyId = Guid.NewGuid().ToString("N");
+        var listNote = $"Copied from @{sourceUser.Username} list {source.Id}.";
+        var copier = await _userService.GetByIdAsync(copierUserId, cancellationToken).ConfigureAwait(false);
+
+        var created = await _listRepository
+            .CreateAsync(
+                new ListDbo
+                {
+                    Id = copyId,
+                    RecordType = ListRecordTypes.List,
+                    OwnerId = copierUserId,
+                    Visibility = ListVisibility.Private,
+                    Name = source.Name,
+                    Description = source.Description,
+                    ReferralLink = source.ReferralLink,
+                    CopiedFromListId = source.Id,
+                    CopySourceNote = listNote,
+                    Configuration = new ListConfigurationDbo
+                    {
+                        EntityType = source.Configuration?.EntityType,
+                        Attributes = (source.Configuration?.Attributes ?? [])
+                            .Where(attribute => attribute.IsPublic && !string.IsNullOrWhiteSpace(attribute.Key))
+                            .Select(attribute => new ListAttributeDefinitionDbo
+                            {
+                                Key = attribute.Key,
+                                Name = attribute.Name,
+                                Description = attribute.Description,
+                                Type = attribute.Type,
+                                IsPublic = false,
+                                Scope = string.IsNullOrWhiteSpace(attribute.Scope) ? "entry" : attribute.Scope
+                            })
+                            .ToList()
+                    },
+                    ViewSettings = new ListViewSettingsDbo
+                    {
+                        SortBy = "manual",
+                        SortDirection = ListSortDirections.Ascending,
+                        ViewMode = ListViewModes.List,
+                        VisibleFields = VisibleFieldsForCopy(snapshot),
+                        PublicFields = []
+                    },
+                    ExternalLinks = (source.ExternalLinks ?? [])
+                        .Where(link => !string.IsNullOrWhiteSpace(link.Url))
+                        .Select(link => new ExternalLinkDbo
+                        {
+                            Url = link.Url,
+                            Title = link.Title,
+                            Platform = link.Platform
+                        })
+                        .ToList(),
+                    Added = now,
+                    AddedByUserId = copierUserId,
+                    Edited = null,
+                    ChangedByUserId = null
+                },
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        var order = 0;
+        foreach (var entry in snapshot.Entries.OrderBy(item => item.Order))
+        {
+            await _entryRepository
+                .CreateAsync(
+                    new EntryDbo
+                    {
+                        Id = Guid.NewGuid().ToString("N"),
+                        RecordType = ListRecordTypes.Entry,
+                        ListId = created.Id,
+                        OwnerId = copierUserId,
+                        EntityId = entry.EntityId,
+                        IdentifierType = entry.IdentifierType,
+                        IdentifierValue = entry.IdentifierValue,
+                        Name = entry.Name,
+                        Link = entry.Link,
+                        ImageUrl = entry.ImageUrl,
+                        Author = entry.Author,
+                        Director = entry.Director,
+                        Actors = entry.Actors,
+                        Genre = entry.Genre,
+                        Themes = entry.Themes,
+                        Order = order,
+                        CopySourceNote = $"Copied from @{sourceUser.Username} list {source.Id} item {entry.Id}.",
+                        Attributes = CopyAttributes(entry.Attributes),
+                        Added = now,
+                        AddedByUserId = copierUserId,
+                        AddedByUsername = copier?.Username,
+                        AddedByDisplayName = copier?.DisplayName,
+                        Edited = null,
+                        Deleted = null,
+                        DeletedByUserId = null
+                    },
+                    cancellationToken)
+                .ConfigureAwait(false);
+            order++;
+        }
+
+        return new ListDto
+        {
+            Id = created.Id,
+            OwnerId = created.OwnerId,
+            Visibility = created.Visibility,
+            Name = created.Name,
+            Description = created.Description,
+            ReferralLink = created.ReferralLink,
+            EntityType = created.Configuration?.EntityType,
+            Attributes = (created.Configuration?.Attributes ?? [])
+                .Select(attribute => new ListAttributeDefinitionDto
+                {
+                    Key = attribute.Key,
+                    Name = attribute.Name,
+                    Description = attribute.Description,
+                    Type = attribute.Type,
+                    IsPublic = attribute.IsPublic,
+                    Scope = attribute.Scope
+                })
+                .ToList(),
+            ExternalLinks = (created.ExternalLinks ?? [])
+                .Select(link => new ExternalLinkDto
+                {
+                    Url = link.Url,
+                    Title = link.Title,
+                    Platform = link.Platform
+                })
+                .ToList(),
+            ViewSettings = new ListViewSettingsDto
+            {
+                SortBy = created.ViewSettings.SortBy,
+                SortDirection = created.ViewSettings.SortDirection,
+                ViewMode = created.ViewSettings.ViewMode,
+                VisibleFields = [.. created.ViewSettings.VisibleFields],
+                PublicFields = []
+            },
+            MyRole = ListShareRoles.Owner,
+            IsOwned = true,
+            IsCopy = true,
+            Added = created.Added,
+            Edited = created.Edited
+        };
+    }
+
+    private static List<string> VisibleFieldsForCopy(PublicListDto snapshot)
+    {
+        var fields = new List<string> { "name" };
+        AddIfPresent(fields, "author", snapshot.Entries.Any(entry => !string.IsNullOrWhiteSpace(entry.Author)));
+        AddIfPresent(fields, "director", snapshot.Entries.Any(entry => !string.IsNullOrWhiteSpace(entry.Director)));
+        AddIfPresent(fields, "actors", snapshot.Entries.Any(entry => !string.IsNullOrWhiteSpace(entry.Actors)));
+        AddIfPresent(fields, "genre", snapshot.Entries.Any(entry => !string.IsNullOrWhiteSpace(entry.Genre)));
+        AddIfPresent(fields, "themes", snapshot.Entries.Any(entry => !string.IsNullOrWhiteSpace(entry.Themes)));
+        AddIfPresent(fields, "link", snapshot.Entries.Any(entry => !string.IsNullOrWhiteSpace(entry.Link)));
+        foreach (var attribute in snapshot.Attributes)
+        {
+            if (!string.IsNullOrWhiteSpace(attribute.Key)
+                && !fields.Contains(attribute.Key, StringComparer.OrdinalIgnoreCase))
+            {
+                fields.Add(attribute.Key);
+            }
+        }
+
+        return fields;
+    }
+
+    private static void AddIfPresent(List<string> fields, string key, bool present)
+    {
+        if (present)
+        {
+            fields.Add(key);
+        }
+    }
+
+    private static Dictionary<string, JsonElement> CopyAttributes(Dictionary<string, object?>? source)
+    {
+        var result = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+        if (source is null)
+        {
+            return result;
+        }
+
+        foreach (var pair in source)
+        {
+            if (string.IsNullOrWhiteSpace(pair.Key) || pair.Value is null)
+            {
+                continue;
+            }
+
+            result[pair.Key] = JsonSerializer.SerializeToElement(pair.Value);
+        }
+
+        return result;
+    }
+
     private async Task<UserDto?> FindUserAsync(string username, CancellationToken cancellationToken)
     {
         var normalised = StringUtilities.NormalizeWhitespace(username).TrimStart('@');

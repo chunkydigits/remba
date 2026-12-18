@@ -84,6 +84,17 @@ public class ExternalLinkRequest
     public string? Platform { get; set; }
 }
 
+public class CopyPublicListRequest
+{
+    [Required]
+    [MaxLength(40)]
+    public string Username { get; set; } = string.Empty;
+
+    [Required]
+    [MaxLength(64)]
+    public string ListId { get; set; } = string.Empty;
+}
+
 public class UpdateListViewSettingsRequest
 {
     [MaxLength(40)]

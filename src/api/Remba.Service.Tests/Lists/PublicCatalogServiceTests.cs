@@ -157,6 +157,122 @@ public class PublicCatalogServiceTests
         Assert.False(entry.Attributes.ContainsKey("note"));
     }
 
+    [Fact]
+    public async Task CopyListAsync_WhenPublic_ThenCreatesPrivateUnpublishableCopyWithHiddenSourceNotes()
+    {
+        var list = List("public-list", ListVisibility.Public, "Films");
+        list.ViewSettings.PublicFields = ["director"];
+        list.Configuration.Attributes =
+        [
+            new ListAttributeDefinitionDbo
+            {
+                Key = "rating",
+                Name = "Rating",
+                Type = ListAttributeTypes.Text,
+                IsPublic = true
+            },
+            new ListAttributeDefinitionDbo
+            {
+                Key = "note",
+                Name = "Note",
+                Type = ListAttributeTypes.Text,
+                IsPublic = false
+            }
+        ];
+
+        _users
+            .Setup(service => service.GetByUsernameAsync("ada", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(User("ada", ProfileVisibility.Public));
+        _users
+            .Setup(service => service.GetByIdAsync("copier", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new UserDto { Id = "copier", Username = "bea", DisplayName = "Bea" });
+        _lists
+            .Setup(repository => repository.GetByIdAsync("user1", "public-list", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(list);
+        _entries
+            .Setup(repository => repository.GetByListAsync("user1", "public-list", false, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+            [
+                new EntryDbo
+                {
+                    Id = "entry1",
+                    ListId = "public-list",
+                    OwnerId = "user1",
+                    EntityId = "entity1",
+                    Name = "Example",
+                    Director = "Director",
+                    Author = "Hidden author",
+                    Seen = true,
+                    Read = true,
+                    Order = 0,
+                    Attributes = new Dictionary<string, JsonElement>
+                    {
+                        ["rating"] = JsonSerializer.SerializeToElement("9"),
+                        ["note"] = JsonSerializer.SerializeToElement("private thought")
+                    }
+                }
+            ]);
+
+        ListDbo? savedList = null;
+        EntryDbo? savedEntry = null;
+        _lists
+            .Setup(repository => repository.CreateAsync(It.IsAny<ListDbo>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ListDbo created, CancellationToken _) =>
+            {
+                savedList = created;
+                return created;
+            });
+        _entries
+            .Setup(repository => repository.CreateAsync(It.IsAny<EntryDbo>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((EntryDbo created, CancellationToken _) =>
+            {
+                savedEntry = created;
+                return created;
+            });
+
+        var result = await CreateService().CopyListAsync("copier", "ada", "public-list");
+
+        Assert.NotNull(result);
+        Assert.NotNull(savedList);
+        Assert.NotNull(savedEntry);
+        Assert.Equal(ListVisibility.Private, result.Visibility);
+        Assert.True(result.IsCopy);
+        Assert.Equal("public-list", savedList.CopiedFromListId);
+        Assert.Contains("@ada", savedList.CopySourceNote, StringComparison.Ordinal);
+        Assert.Contains("entry1", savedEntry.CopySourceNote, StringComparison.Ordinal);
+        Assert.Equal("Director", savedEntry.Director);
+        Assert.Null(savedEntry.Author);
+        Assert.Null(savedEntry.Seen);
+        Assert.Null(savedEntry.Read);
+        Assert.Equal("9", savedEntry.Attributes["rating"].GetString());
+        Assert.False(savedEntry.Attributes.ContainsKey("note"));
+        Assert.DoesNotContain(savedList.Configuration.Attributes, attribute => attribute.Key == "note");
+        Assert.False(savedList.Configuration.Attributes.Single().IsPublic);
+
+        var json = JsonSerializer.Serialize(result);
+        Assert.DoesNotContain("Copied from", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("entry1", json, StringComparison.Ordinal);
+        Assert.DoesNotContain("public-list", json, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task CopyListAsync_WhenListPrivate_ThenReturnsNull()
+    {
+        _users
+            .Setup(service => service.GetByUsernameAsync("ada", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(User("ada", ProfileVisibility.Public));
+        _lists
+            .Setup(repository => repository.GetByIdAsync("user1", "private-list", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(List("private-list", ListVisibility.Private, "Notes"));
+
+        var result = await CreateService().CopyListAsync("copier", "ada", "private-list");
+
+        Assert.Null(result);
+        _lists.Verify(
+            repository => repository.CreateAsync(It.IsAny<ListDbo>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
     private static UserDto User(string username, string visibility) =>
         new()
         {

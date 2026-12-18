@@ -13,17 +13,20 @@ public class ListsController : ControllerBase
 {
     private readonly IListService _listService;
     private readonly IEntryService _entryService;
+    private readonly IPublicCatalogService _publicCatalogService;
     private readonly CurrentUserResolver _currentUserResolver;
     private readonly ILogger<ListsController> _logger;
 
     public ListsController(
         IListService listService,
         IEntryService entryService,
+        IPublicCatalogService publicCatalogService,
         CurrentUserResolver currentUserResolver,
         ILogger<ListsController> logger)
     {
         _listService = listService;
         _entryService = entryService;
+        _publicCatalogService = publicCatalogService;
         _currentUserResolver = currentUserResolver;
         _logger = logger;
     }
@@ -131,6 +134,52 @@ public class ListsController : ControllerBase
         {
             _logger.LogError(ex, "Failed to create list");
             return StatusCode(StatusCodes.Status500InternalServerError, new { message = "Unable to create list." });
+        }
+    }
+
+    /// <summary>
+    /// Copies a public list into a private list for the signed-in user.
+    /// The copy cannot be published.
+    /// </summary>
+    [HttpPost("from-public")]
+    [ProducesResponseType(typeof(ListDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> CopyFromPublic(
+        [FromBody] CopyPublicListRequest request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
+            var user = await _currentUserResolver.ResolveAsync(User, cancellationToken);
+            if (user is null)
+            {
+                return Unauthorized(new { message = "Authenticated subject was not found on the token." });
+            }
+
+            var copied = await _publicCatalogService.CopyListAsync(
+                user.Id,
+                request.Username,
+                request.ListId,
+                cancellationToken);
+            return copied is null
+                ? NotFound(new { message = "List was not found." })
+                : Ok(copied);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to copy public list {ListId}", request?.ListId);
+            return StatusCode(StatusCodes.Status500InternalServerError, new { message = "Unable to copy list." });
         }
     }
 

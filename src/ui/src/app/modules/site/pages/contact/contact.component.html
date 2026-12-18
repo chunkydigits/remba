@@ -1,0 +1,63 @@
+<app-site-layout
+  art="contact"
+  title="Contact"
+  lede="Questions, feedback, and privacy requests all come here. Email us, or send a note and we will open it in your email app."
+>
+  <div class="contact__grid">
+    <section class="site-block">
+      <h2>Send a message</h2>
+      <p>
+        Email
+        <a [href]="'mailto:' + contactEmail">{{ contactEmail }}</a>
+        or use the form.
+      </p>
+
+      <form class="contact__form" [formGroup]="form" (ngSubmit)="send()">
+        <mat-form-field appearance="outline">
+          <mat-label>Name</mat-label>
+          <input matInput formControlName="name" autocomplete="name" />
+          @if (form.controls.name.hasError('required')) {
+            <mat-error>Enter your name</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Email</mat-label>
+          <input matInput type="email" formControlName="email" autocomplete="email" />
+          @if (form.controls.email.hasError('required')) {
+            <mat-error>Enter your email</mat-error>
+          } @else if (form.controls.email.hasError('email')) {
+            <mat-error>Enter a valid email</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Message</mat-label>
+          <textarea matInput rows="6" formControlName="message"></textarea>
+          @if (form.controls.message.hasError('required')) {
+            <mat-error>Enter a message</mat-error>
+          }
+        </mat-form-field>
+
+        <button mat-flat-button color="primary" type="submit">Send message</button>
+      </form>
+
+      @if (mailOpened) {
+        <p class="contact__note">
+          If your email app did not open, write to
+          <a [href]="'mailto:' + contactEmail">{{ contactEmail }}</a>.
+        </p>
+      }
+    </section>
+
+    <aside class="site-block">
+      <h2>Good things to write about</h2>
+      <ul>
+        <li>Help with your account or a list</li>
+        <li>A request to access, correct, or delete personal information</li>
+        <li>Feedback on something that felt unclear</li>
+      </ul>
+      <p>We read every note sent to {{ contactEmail }}.</p>
+    </aside>
+  </div>
+</app-site-layout>

@@ -84,6 +84,39 @@ public class ListServiceTests
     }
 
     [Fact]
+    public async Task UpdateAsync_WhenCopyIsPublished_ThenShouldReject()
+    {
+        var existing = new ListDbo
+        {
+            Id = "list1",
+            OwnerId = "user1",
+            RecordType = ListRecordTypes.List,
+            Name = "Films",
+            Visibility = ListVisibility.Private,
+            CopiedFromListId = "source-list",
+            CopySourceNote = "Copied from @ada list source-list.",
+            Configuration = new ListConfigurationDbo(),
+            ViewSettings = new ListViewSettingsDbo(),
+            Added = DateTime.UtcNow,
+            AddedByUserId = "user1"
+        };
+
+        _repository
+            .Setup(repository => repository.GetByIdAsync("user1", "list1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existing);
+
+        var service = CreateService();
+
+        var error = await Assert.ThrowsAsync<ArgumentException>(() =>
+            service.UpdateAsync("user1", "list1", new UpdateListRequest { Visibility = ListVisibility.Public }));
+
+        Assert.Equal("Copied lists can't be published.", error.Message);
+        _repository.Verify(
+            repository => repository.UpdateAsync(It.IsAny<ListDbo>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
     public async Task UpdateAsync_WhenListMissing_ThenShouldThrowNotFound()
     {
         _repository

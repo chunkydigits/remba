@@ -1,0 +1,13 @@
+@use '../../styles/prose' as prose;
+
+.privacy__grid {
+  @include prose.grid;
+}
+
+.site-block {
+  @include prose.block;
+}
+
+.site-block--highlight {
+  @include prose.highlight;
+}

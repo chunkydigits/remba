@@ -1,0 +1,13 @@
+@use '../../styles/prose' as prose;
+
+.about__grid {
+  @include prose.grid;
+
+  @media (min-width: 960px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.site-block {
+  @include prose.block;
+}

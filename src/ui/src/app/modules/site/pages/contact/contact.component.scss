@@ -1,0 +1,42 @@
+@use '../../styles/prose' as prose;
+
+.contact__grid {
+  @include prose.grid;
+
+  @media (min-width: 960px) {
+    grid-template-columns: minmax(0, 1.15fr) minmax(16rem, 0.85fr);
+    align-items: start;
+  }
+}
+
+.site-block {
+  @include prose.block;
+}
+
+.contact__form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+  margin-top: 0.25rem;
+}
+
+.contact__form mat-form-field {
+  width: 100%;
+}
+
+.contact__form button[type='submit'] {
+  align-self: stretch;
+  min-height: 2.75rem;
+}
+
+.contact__note {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+@media (min-width: 768px) {
+  .contact__form button[type='submit'] {
+    align-self: flex-start;
+    min-width: 10rem;
+  }
+}

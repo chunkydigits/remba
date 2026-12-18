@@ -93,6 +93,12 @@ public class EntryDbo
     [JsonPropertyName("order")]
     public int Order { get; set; }
 
+    /// <summary>
+    /// Where this item was copied from. Stored for reference and not returned by the API.
+    /// </summary>
+    [JsonPropertyName("copySourceNote")]
+    public string? CopySourceNote { get; set; }
+
     [JsonPropertyName("attributes")]
     public Dictionary<string, JsonElement> Attributes { get; set; } = new(StringComparer.Ordinal);
 

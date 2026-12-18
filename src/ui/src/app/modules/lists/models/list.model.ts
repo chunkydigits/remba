@@ -56,6 +56,7 @@ export interface ListSummary {
   referralLink?: string | null;
   myRole?: ListShareRole;
   isOwned?: boolean;
+  isCopy?: boolean;
   shareLabel?: string | null;
   added: string;
   edited: string | null;
@@ -99,10 +100,16 @@ export interface ListDetail {
   viewSettings: ListViewSettings;
   myRole?: ListShareRole;
   isOwned?: boolean;
+  isCopy?: boolean;
   shareLabel?: string | null;
   members?: ListShareMember[];
   added: string;
   edited: string | null;
+}
+
+export interface CopyPublicListRequest {
+  username: string;
+  listId: string;
 }
 
 export interface CreateListRequest {

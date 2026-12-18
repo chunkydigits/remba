@@ -29,6 +29,12 @@ public class ListDto
 
     public bool IsOwned { get; set; } = true;
 
+    /// <summary>
+    /// True when this list was copied from a public list. Copied lists cannot be published.
+    /// The source itself is not included.
+    /// </summary>
+    public bool IsCopy { get; set; }
+
     public string? ShareLabel { get; set; }
 
     public List<ListShareMemberDto> Members { get; set; } = [];
@@ -92,6 +98,11 @@ public class ListSummaryDto
     public string MyRole { get; set; } = ListShareRoles.Owner;
 
     public bool IsOwned { get; set; } = true;
+
+    /// <summary>
+    /// True when this list was copied from a public list. Copied lists cannot be published.
+    /// </summary>
+    public bool IsCopy { get; set; }
 
     public string? ShareLabel { get; set; }
 

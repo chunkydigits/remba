@@ -172,6 +172,9 @@
     }
 
     <section class="list-detail">
+      @if (list.isCopy) {
+        <p class="list-detail__hint">This list is a copy, so it can't be published.</p>
+      }
       @if (list.visibility === 'public' && list.isOwned && (owner$ | async); as owner) {
         <p class="list-detail__referral">
           Public page

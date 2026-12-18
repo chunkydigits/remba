@@ -28,6 +28,18 @@ public class ListDbo
     [JsonPropertyName("referralLink")]
     public string? ReferralLink { get; set; }
 
+    /// <summary>
+    /// Source public list when this list was created as a copy. Not returned by the API.
+    /// </summary>
+    [JsonPropertyName("copiedFromListId")]
+    public string? CopiedFromListId { get; set; }
+
+    /// <summary>
+    /// Where this list was copied from. Stored for reference and not returned by the API.
+    /// </summary>
+    [JsonPropertyName("copySourceNote")]
+    public string? CopySourceNote { get; set; }
+
     [JsonPropertyName("configuration")]
     public ListConfigurationDbo Configuration { get; set; } = new();
 

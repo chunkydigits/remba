@@ -129,5 +129,34 @@
       }
       <ng-content></ng-content>
     </main>
+
+    <footer class="page-template__footer">
+      <nav class="page-template__footer-nav" aria-label="About Remba">
+        <a
+          routerLink="/about"
+          routerLinkActive="page-template__footer-active"
+        >
+          About
+        </a>
+        <a
+          routerLink="/contact"
+          routerLinkActive="page-template__footer-active"
+        >
+          Contact
+        </a>
+        <a
+          routerLink="/privacy"
+          routerLinkActive="page-template__footer-active"
+        >
+          Privacy
+        </a>
+        <a
+          routerLink="/terms"
+          routerLinkActive="page-template__footer-active"
+        >
+          Terms
+        </a>
+      </nav>
+    </footer>
   </mat-sidenav-content>
 </mat-sidenav-container>

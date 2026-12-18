@@ -25,11 +25,13 @@ export const appConfig: ApplicationConfig = {
       useRefreshTokens: true,
       httpInterceptor: {
         allowedList: [
+          // Only attach a token to private API calls. Public catalog reads stay
+          // outside this list so a missing or expired session cannot block them
+          // or send the visitor to the login page.
           {
-            uriMatcher: (uri: string) => uri.includes('/api/public/'),
-            allowAnonymous: true,
+            uriMatcher: (uri: string) =>
+              uri.startsWith(`${environment.apiBaseUrl}/api/`) && !uri.includes('/api/public/'),
           },
-          `${environment.apiBaseUrl}/api/*`,
         ],
       },
     }),

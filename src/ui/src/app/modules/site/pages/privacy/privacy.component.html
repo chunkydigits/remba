@@ -1,0 +1,79 @@
+<app-site-layout
+  art="privacy"
+  title="Privacy"
+  [meta]="'Last updated ' + updated"
+  lede="What we collect, what stays private, and the anonymised list habits we reserve the right to use when advising other organisations."
+>
+  <div class="privacy__grid">
+    <section class="site-block">
+      <h2>Account</h2>
+      <p>
+        Sign-in is handled by Auth0. When you create an account, Remba stores the identifier Auth0
+        gives us, along with your email address and name when Auth0 shares them. You then choose a
+        display name and username.
+      </p>
+    </section>
+
+    <section class="site-block">
+      <h2>Profile and lists</h2>
+      <p>On your profile we store the details you enter:</p>
+      <ul>
+        <li>Display name, username, bio and profile image</li>
+        <li>Social links</li>
+        <li>Whether the profile is public or private</li>
+        <li>The lists you create and the items and notes on them</li>
+      </ul>
+      <p>
+        Lists and profiles are private unless you publish them. A public profile shows your name,
+        username, bio, image, social links and public lists. A public list can be read by anyone
+        with the link. Personal fields on an item — notes, ratings, dates and similar details —
+        stay on your copy and are not included in the public list.
+      </p>
+    </section>
+
+    <section class="site-block">
+      <h2>On this device</h2>
+      <p>
+        Remba stores your theme choice in this browser. After you sign in, the Auth0 session is
+        kept in local storage so you can stay signed in. That session is cleared when you sign
+        out.
+      </p>
+    </section>
+
+    <section class="site-block">
+      <h2>Save button on other sites</h2>
+      <p>
+        A site that embeds the Remba save button contacts Remba only to sign you in, if needed, and
+        to add an item to one of your lists. The host site does not receive your Remba password.
+      </p>
+    </section>
+
+    <section class="site-block site-block--highlight">
+      <h2>Anonymised list habits</h2>
+      <p>
+        We reserve the right to use list data in an anonymised form. Anonymised means the
+        information is combined so it does not identify you, your account, or the private notes on
+        your items.
+      </p>
+      <p>
+        We may use that anonymised data to understand collective list habits — what people keep,
+        and what they keep together — and to advise third parties about those habits. For example,
+        we might tell a partner which kinds of films or books often appear on the same lists,
+        without saying who kept them.
+      </p>
+      <p>We do not sell information that identifies you.</p>
+    </section>
+
+    <section class="site-block">
+      <h2>Your choices</h2>
+      <p>
+        You can update your profile from Account after you sign in. To ask for a copy of the
+        personal information we hold, or to correct or delete it, use
+        <a routerLink="/contact">Contact</a>
+        or email
+        <a [href]="'mailto:' + contactEmail">{{ contactEmail }}</a>.
+        If you are in the UK, we handle those requests under UK GDPR.
+      </p>
+    </section>
+  </div>
+</app-site-layout>
