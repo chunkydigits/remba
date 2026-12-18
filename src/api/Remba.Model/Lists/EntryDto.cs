@@ -12,6 +12,8 @@ public class EntryDto
 
     public string EntityId { get; set; } = string.Empty;
 
+    public string? EntityType { get; set; }
+
     public string? IdentifierType { get; set; }
 
     public string? IdentifierValue { get; set; }
@@ -70,6 +72,13 @@ public class CreateEntryRequest
     /// </summary>
     [MaxLength(200)]
     public string Name { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Type being added. Required when the list accepts more than one type.
+    /// Chooses which lookup to use. Omitted values fall back to the list's only type.
+    /// </summary>
+    [MaxLength(40)]
+    public string? EntityType { get; set; }
 
     public EntityIdentifierRequest? Identifier { get; set; }
 

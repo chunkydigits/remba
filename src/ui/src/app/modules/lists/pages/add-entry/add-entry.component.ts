@@ -19,6 +19,7 @@ import {
   tap,
 } from 'rxjs';
 import { MaterialModule } from '../../../../core/material.module';
+import { ItemImageComponent } from '../../../../components/item-image/item-image.component';
 import { PageTemplateComponent } from '../../../../components/page-template/page-template.component';
 import { EntryAttributesFieldsComponent } from '../../components/entry-attributes-fields/entry-attributes-fields.component';
 import { ListService } from '../../services/list.service';
@@ -27,7 +28,9 @@ import { EntityService } from '../../services/entity.service';
 import {
   ListAttributeDefinition,
   ListDetail,
+  acceptedEntityTypes,
   availableFieldsForEntityType,
+  entityTypeLabel,
   ListFieldKey,
 } from '../../models/list.model';
 import { CreateEntryRequest, ListEntry } from '../../models/entry.model';
@@ -49,6 +52,7 @@ type AddMode = 'done' | 'another';
     ReactiveFormsModule,
     MaterialModule,
     PageTemplateComponent,
+    ItemImageComponent,
     RouterLink,
     EntryAttributesFieldsComponent,
   ],
@@ -66,6 +70,7 @@ export class AddEntryComponent {
   private readonly addPlainRequests = new Subject<AddMode>();
   private readonly addSearchRequests = new Subject<{ result: EntitySearchResult; mode: AddMode }>();
   private readonly providerSearchQuery$ = new BehaviorSubject<string>('');
+  private readonly selectedEntityType$ = new BehaviorSubject<string>('');
   private readonly entriesReload$ = new BehaviorSubject<void>(undefined);
   private readonly recentlyAddedKeys$ = new BehaviorSubject<ReadonlySet<string>>(new Set());
   private readonly selectedResultKey$ = new BehaviorSubject<string | null>(null);
@@ -117,6 +122,10 @@ export class AddEntryComponent {
             this.formBuilder,
             this.customDefinitions,
           );
+          const types = acceptedEntityTypes(list);
+          if (!types.includes(this.selectedEntityType$.value)) {
+            this.selectedEntityType$.next(types[0] || '');
+          }
         }),
         catchError(() => of(null)),
       );
@@ -124,9 +133,11 @@ export class AddEntryComponent {
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
-  readonly entityType$: Observable<string> = this.list$.pipe(
-    map((list) => (list?.entityType || '').trim().toLowerCase()),
+  readonly acceptedTypes$: Observable<string[]> = this.list$.pipe(
+    map((list) => acceptedEntityTypes(list)),
   );
+
+  readonly entityType$: Observable<string> = this.selectedEntityType$.asObservable();
 
   readonly supportsProviderSearch$: Observable<boolean> = this.entityType$.pipe(
     map((type) => LOOKUP_ENTITY_TYPES.has(type)),
@@ -155,10 +166,10 @@ export class AddEntryComponent {
 
   private readonly rawProviderSearchResults$: Observable<EntitySearchResult[]> = combineLatest([
     this.list$,
+    this.selectedEntityType$,
     this.providerSearchQuery$.pipe(debounceTime(300), distinctUntilChanged()),
   ]).pipe(
-    switchMap(([list, query]) => {
-      const entityType = list?.entityType?.trim().toLowerCase() || '';
+    switchMap(([list, entityType, query]) => {
       const trimmed = query.trim();
       if (!list || !LOOKUP_ENTITY_TYPES.has(entityType) || trimmed.length < 2) {
         this.searching = false;
@@ -363,6 +374,21 @@ export class AddEntryComponent {
     this.providerSearchQuery$.next(this.providerSearchForm.controls.query.value);
   }
 
+  onAddingTypeChange(entityType: string): void {
+    const next = (entityType || '').trim().toLowerCase();
+    if (next === this.selectedEntityType$.value) {
+      return;
+    }
+
+    this.selectedEntityType$.next(next);
+    this.onBackToSearch();
+    this.clearProviderSearch();
+  }
+
+  typeLabel(entityType: string | null | undefined): string {
+    return entityTypeLabel(entityType);
+  }
+
   onAdd(): void {
     if (this.saving) {
       return;
@@ -521,7 +547,10 @@ export class AddEntryComponent {
     this.success = false;
     this.beginSaving(savingKey);
 
-    return this.entryService.create(listId, request).pipe(
+    const entityType = this.selectedEntityType$.value.trim().toLowerCase();
+    const payload: CreateEntryRequest = entityType ? { ...request, entityType } : request;
+
+    return this.entryService.create(listId, payload).pipe(
       tap(() => {
         this.markRecentlyAdded(addedItem);
         this.success = true;

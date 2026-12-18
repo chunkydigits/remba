@@ -9,6 +9,7 @@ import {
 } from '@angular/forms';
 import { BehaviorSubject, catchError, of, tap } from 'rxjs';
 import { MaterialModule } from '../../../../core/material.module';
+import { entityTypeLabel } from '../../models/list.model';
 import { EntityTypeService } from '../../services/entity-type.service';
 import { EntityType } from '../../models/entity-type.model';
 
@@ -38,24 +39,32 @@ export class EntityTypeSelectComponent implements ControlValueAccessor, OnInit {
   addingNew = false;
   createError = '';
   disabled = false;
-  selectedKey = '';
+  selectedKeys: string[] = [];
 
   readonly newTypeForm = this.formBuilder.nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(80)]],
   });
 
-  private onChange: (value: string) => void = () => undefined;
+  private onChange: (value: string[]) => void = () => undefined;
   private onTouched: () => void = () => undefined;
 
   ngOnInit(): void {
     this.reloadTypes();
   }
 
-  writeValue(value: string | null): void {
-    this.selectedKey = value || '';
+  writeValue(value: string[] | string | null): void {
+    if (Array.isArray(value)) {
+      this.selectedKeys = value.map((item) => item.trim()).filter(Boolean);
+    } else if (value?.trim()) {
+      this.selectedKeys = [value.trim()];
+    } else {
+      this.selectedKeys = [];
+    }
+
+    this.ensureSelectedTypesVisible();
   }
 
-  registerOnChange(fn: (value: string) => void): void {
+  registerOnChange(fn: (value: string[]) => void): void {
     this.onChange = fn;
   }
 
@@ -67,18 +76,17 @@ export class EntityTypeSelectComponent implements ControlValueAccessor, OnInit {
     this.disabled = isDisabled;
   }
 
-  onSelectChange(value: string): void {
-    if (value === ADD_NEW_VALUE) {
+  onSelectChange(value: string[]): void {
+    const keys = (value || []).filter((item) => item && item !== ADD_NEW_VALUE);
+    this.selectedKeys = keys;
+    this.onChange(keys);
+    this.markTouched();
+
+    if ((value || []).includes(ADD_NEW_VALUE)) {
       this.addingNew = true;
       this.createError = '';
       this.newTypeForm.reset({ name: '' });
-      return;
     }
-
-    this.addingNew = false;
-    this.selectedKey = value;
-    this.onChange(value);
-    this.markTouched();
   }
 
   markTouched(): void {
@@ -109,8 +117,10 @@ export class EntityTypeSelectComponent implements ControlValueAccessor, OnInit {
           );
           this.typesSubject.next(next);
           this.addingNew = false;
-          this.selectedKey = created.key;
-          this.onChange(created.key);
+          if (!this.selectedKeys.includes(created.key)) {
+            this.selectedKeys = [...this.selectedKeys, created.key];
+          }
+          this.onChange(this.selectedKeys);
           this.markTouched();
           this.newTypeForm.reset({ name: '' });
         }),
@@ -128,21 +138,27 @@ export class EntityTypeSelectComponent implements ControlValueAccessor, OnInit {
       .pipe(catchError(() => of([] as EntityType[])))
       .subscribe((types) => {
         this.typesSubject.next(types);
-
-        // Keep a previously saved custom/system value selectable even if reload races.
-        if (this.selectedKey && !types.some((type) => type.key === this.selectedKey)) {
-          this.typesSubject.next([
-            ...types,
-            {
-              key: this.selectedKey,
-              name: this.selectedKey,
-              visibility: 'private',
-              supportsLookup: false,
-              added: new Date().toISOString(),
-              edited: null,
-            },
-          ]);
-        }
+        this.ensureSelectedTypesVisible();
       });
+  }
+
+  private ensureSelectedTypesVisible(): void {
+    const types = this.typesSubject.value;
+    const missing = this.selectedKeys.filter((key) => !types.some((type) => type.key === key));
+    if (missing.length === 0) {
+      return;
+    }
+
+    this.typesSubject.next([
+      ...types,
+      ...missing.map((key) => ({
+        key,
+        name: entityTypeLabel(key),
+        visibility: 'private',
+        supportsLookup: false,
+        added: new Date().toISOString(),
+        edited: null,
+      })),
+    ]);
   }
 }

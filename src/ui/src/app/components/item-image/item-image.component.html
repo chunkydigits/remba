@@ -1,0 +1,10 @@
+@if (!failed && src) {
+  <img class="item-image__photo" [src]="src" [alt]="alt" (error)="onError()" />
+} @else {
+  <span class="item-image__missing" role="img" aria-label="No image found">
+    @if (markSrc$ | async; as mark) {
+      <img class="item-image__mark" [src]="mark" alt="" />
+    }
+    <span class="item-image__caption">No image</span>
+  </span>
+}

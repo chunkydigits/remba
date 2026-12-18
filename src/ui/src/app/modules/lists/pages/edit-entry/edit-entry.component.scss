@@ -69,8 +69,8 @@
   width: 1.75rem;
   height: 1.75rem;
   border-radius: 0.35rem;
-  object-fit: cover;
   flex-shrink: 0;
+  background: color-mix(in srgb, var(--mat-sys-primary) 12%, var(--mat-sys-surface-container-high));
 }
 
 .entry-detail__watch-name {

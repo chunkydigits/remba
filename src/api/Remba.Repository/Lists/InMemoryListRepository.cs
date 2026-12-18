@@ -90,6 +90,7 @@ public class InMemoryListRepository : IListRepository
             Configuration = new ListConfigurationDbo
             {
                 EntityType = source.Configuration?.EntityType,
+                EntityTypes = [.. source.Configuration?.EntityTypes ?? []],
                 Attributes = (source.Configuration?.Attributes ?? [])
                     .Select(attribute => new ListAttributeDefinitionDbo
                     {

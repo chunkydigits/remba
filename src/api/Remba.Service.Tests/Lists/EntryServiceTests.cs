@@ -371,4 +371,96 @@ public class EntryServiceTests
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
+
+    [Fact]
+    public async Task CreateAsync_WhenListAcceptsSeveralTypesAndTypeOmitted_ThenShouldReject()
+    {
+        var list = SampleList();
+        list.Configuration.EntityType = null;
+        list.Configuration.EntityTypes = ["film", "tv"];
+        SetupListAccess(list);
+
+        var error = await Assert.ThrowsAsync<ArgumentException>(() =>
+            CreateService().CreateAsync(
+                "user1",
+                "list1",
+                new CreateEntryRequest { Name = "WandaVision" }));
+
+        Assert.Equal("Choose which type you are adding.", error.Message);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WhenListAcceptsSeveralTypes_ThenShouldSearchTheChosenType()
+    {
+        var list = SampleList();
+        list.Name = "Marvel";
+        list.Configuration.EntityType = null;
+        list.Configuration.EntityTypes = ["film", "tv"];
+        SetupListAccess(list);
+        _lookupService
+            .Setup(service => service.GetByIdentifierAsync(
+                "tv",
+                EntityIdentifierTypes.ImdbId,
+                "tt9140560",
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new EntitySearchResultDto { Name = "WandaVision" });
+        _entityRepository
+            .Setup(repository => repository.FindByIdentifierAsync(
+                EntityIdentifierTypes.ImdbId,
+                "tt9140560",
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((EntityDbo?)null);
+        _entityRepository
+            .Setup(repository => repository.CreateAsync(It.IsAny<EntityDbo>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((EntityDbo entity, CancellationToken _) => entity);
+        _entryRepository
+            .Setup(repository => repository.FindActiveByEntityAsync(
+                "user1",
+                "list1",
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((EntryDbo?)null);
+        _entryRepository
+            .Setup(repository => repository.GetNextOrderAsync("user1", "list1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(1);
+        _entryRepository
+            .Setup(repository => repository.CreateAsync(It.IsAny<EntryDbo>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((EntryDbo entry, CancellationToken _) => entry);
+
+        var result = await CreateService().CreateAsync(
+            "user1",
+            "list1",
+            new CreateEntryRequest
+            {
+                Name = "WandaVision",
+                EntityType = "TV",
+                Identifier = new EntityIdentifierRequest
+                {
+                    Type = EntityIdentifierTypes.ImdbId,
+                    Value = "tt9140560"
+                }
+            });
+
+        Assert.Equal("tv", result.EntityType);
+        Assert.Equal("WandaVision", result.Name);
+        _entityRepository.Verify(
+            repository => repository.CreateAsync(
+                It.Is<EntityDbo>(entity => entity.Type == "tv"),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WhenTypeIsNotAccepted_ThenShouldReject()
+    {
+        SetupListAccess(SampleList("film"));
+
+        var error = await Assert.ThrowsAsync<ArgumentException>(() =>
+            CreateService().CreateAsync(
+                "user1",
+                "list1",
+                new CreateEntryRequest { Name = "Dune", EntityType = "book" }));
+
+        Assert.Equal("This list does not accept that type.", error.Message);
+    }
 }

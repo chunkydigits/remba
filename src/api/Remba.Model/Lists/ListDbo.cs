@@ -64,8 +64,18 @@ public class ListDbo
 
 public class ListConfigurationDbo
 {
+    /// <summary>
+    /// Primary type when the list accepts exactly one. Null when it accepts several or none.
+    /// Kept so existing documents and clients still round-trip a single type.
+    /// </summary>
     [JsonPropertyName("entityType")]
     public string? EntityType { get; set; }
+
+    /// <summary>
+    /// Types an item on this list may be. Empty falls back to <see cref="EntityType"/>.
+    /// </summary>
+    [JsonPropertyName("entityTypes")]
+    public List<string> EntityTypes { get; set; } = [];
 
     [JsonPropertyName("attributes")]
     public List<ListAttributeDefinitionDbo> Attributes { get; set; } = [];

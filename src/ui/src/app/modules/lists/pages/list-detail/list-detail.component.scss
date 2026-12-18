@@ -206,10 +206,9 @@
   color: var(--mat-sys-primary);
 }
 
-.list-detail__entry-thumb img {
+.list-detail__entry-thumb app-item-image {
   width: 100%;
   height: 100%;
-  object-fit: cover;
 }
 
 .list-detail__entry-copy {
@@ -253,10 +252,9 @@
   color: var(--mat-sys-primary);
 }
 
-.list-detail__grid-media img {
+.list-detail__grid-media app-item-image {
   width: 100%;
   height: 100%;
-  object-fit: cover;
 }
 
 .list-detail__grid-initials {
@@ -275,6 +273,11 @@
   font: var(--mat-sys-body-large);
   word-break: break-word;
   color: inherit;
+}
+
+.list-detail__entry-type {
+  font: var(--mat-sys-label-small);
+  color: var(--mat-sys-on-surface-variant);
 }
 
 .list-detail__entry-line {

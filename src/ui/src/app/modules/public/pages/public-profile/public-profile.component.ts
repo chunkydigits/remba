@@ -3,6 +3,7 @@ import { Component, OnDestroy, inject } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, catchError, map, of, shareReplay, switchMap, tap } from 'rxjs';
+import { ItemImageComponent } from '../../../../components/item-image/item-image.component';
 import { PageTemplateComponent } from '../../../../components/page-template/page-template.component';
 import { MaterialModule } from '../../../../core/material.module';
 import { PublicProfile } from '../../models/public-catalog.model';
@@ -15,7 +16,7 @@ interface ProfileView {
 
 @Component({
   selector: 'app-public-profile',
-  imports: [AsyncPipe, RouterLink, MaterialModule, PageTemplateComponent],
+  imports: [AsyncPipe, RouterLink, MaterialModule, PageTemplateComponent, ItemImageComponent],
   templateUrl: './public-profile.component.html',
   styleUrl: './public-profile.component.scss',
 })

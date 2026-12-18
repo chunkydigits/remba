@@ -24,8 +24,8 @@
                   } @else {
                     {{ list.visibility }}
                   }
-                  @if (list.entityType) {
-                    · {{ list.entityType }}
+                  @if (typeSummary(list); as types) {
+                    · {{ types }}
                   }
                 </span>
                 @if (list.description) {

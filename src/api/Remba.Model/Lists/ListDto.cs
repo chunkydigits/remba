@@ -18,6 +18,8 @@ public class ListDto
 
     public string? EntityType { get; set; }
 
+    public List<string> EntityTypes { get; set; } = [];
+
     public List<ListAttributeDefinitionDto> Attributes { get; set; } = [];
 
     public ListViewSettingsDto ViewSettings { get; set; } = new();
@@ -92,6 +94,8 @@ public class ListSummaryDto
     public string Visibility { get; set; } = ListVisibility.Private;
 
     public string? EntityType { get; set; }
+
+    public List<string> EntityTypes { get; set; } = [];
 
     public string? ReferralLink { get; set; }
 

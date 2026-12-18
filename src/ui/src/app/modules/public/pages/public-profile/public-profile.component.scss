@@ -15,8 +15,8 @@
 .public-profile__image {
   width: 4rem;
   height: 4rem;
-  object-fit: cover;
   border-radius: 50%;
+  background: color-mix(in srgb, var(--mat-sys-primary) 16%, var(--mat-sys-surface-container-high));
 }
 
 .public-profile__name,

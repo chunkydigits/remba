@@ -39,7 +39,7 @@
       <section class="add-entry add-entry--detail">
         <div class="add-entry__detail-hero">
           @if (selected.imageUrl) {
-            <img [src]="selected.imageUrl" [alt]="selected.name" />
+            <app-item-image [src]="selected.imageUrl" [alt]="selected.name"></app-item-image>
           }
           <div class="add-entry__detail-intro">
             <h2 class="add-entry__detail-title">{{ selected.name }}</h2>
@@ -85,10 +85,27 @@
       <section class="add-entry">
         <p class="add-entry__intro">Find an item or enter the details yourself.</p>
 
+        @if (acceptedTypes$ | async; as types) {
+          @if (types.length > 1) {
+            <mat-form-field appearance="outline" class="add-entry__type">
+              <mat-label>What are you adding?</mat-label>
+              <mat-select
+                [value]="(entityType$ | async) || ''"
+                [disabled]="saving"
+                (selectionChange)="onAddingTypeChange($event.value)"
+              >
+                @for (type of types; track type) {
+                  <mat-option [value]="type">{{ typeLabel(type) }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          }
+        }
+
         @if (supportsProviderSearch$ | async) {
           <form class="add-entry__form" [formGroup]="providerSearchForm" (ngSubmit)="$event.preventDefault()">
             <mat-form-field appearance="outline">
-              <mat-label>{{ searchPlaceholder(list.entityType) }}</mat-label>
+              <mat-label>{{ searchPlaceholder(entityType$ | async) }}</mat-label>
               <input
                 matInput
                 formControlName="query"
@@ -120,7 +137,7 @@
                       (click)="onOpenSearchResult(result)"
                     >
                       @if (result.imageUrl) {
-                        <img [src]="result.imageUrl" [alt]="result.name" />
+                        <app-item-image [src]="result.imageUrl" [alt]="result.name"></app-item-image>
                       }
                       <span class="add-entry__result-text">
                         <span class="add-entry__result-name">{{ result.name }}</span>
@@ -205,7 +222,7 @@
                 <input matInput formControlName="themes" autocomplete="off" placeholder="dragons, quests" />
               </mat-form-field>
             }
-            @if (showsIsbnField(list.entityType)) {
+            @if (showsIsbnField(entityType$ | async)) {
               <mat-form-field appearance="outline">
                 <mat-label>ISBN (optional)</mat-label>
                 <input matInput formControlName="isbn" autocomplete="off" />

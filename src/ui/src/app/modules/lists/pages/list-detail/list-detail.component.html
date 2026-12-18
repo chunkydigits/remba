@@ -194,6 +194,9 @@
           }
         </ul>
       }
+      @if (acceptedTypeSummary(list); as acceptedTypes) {
+        <p class="list-detail__hint">Accepts {{ acceptedTypes }}.</p>
+      }
       @if (list.referralLink) {
         <p class="list-detail__referral">
           Inspired by
@@ -216,13 +219,16 @@
                 >
                   <div class="list-detail__grid-media" aria-hidden="true">
                     @if (entry.imageUrl) {
-                      <img [src]="entry.imageUrl" [alt]="" />
+                      <app-item-image [src]="entry.imageUrl" alt=""></app-item-image>
                     } @else {
                       <span class="list-detail__grid-initials">{{ titleInitials(entry.name) }}</span>
                     }
                   </div>
                   <div class="list-detail__grid-body">
                     <span class="list-detail__entry-name">{{ entry.name }}</span>
+                    @if (entryTypeLabelFor(list, entry); as typeLabel) {
+                      <span class="list-detail__entry-type">{{ typeLabel }}</span>
+                    }
                     @for (field of visibleFields; track field) {
                       @if (field !== 'name' && field !== 'link' && field !== 'read' && field !== 'visited' && field !== 'seen') {
                         @if (isBuiltInField(field)) {
@@ -289,7 +295,7 @@
                   >
                     <span class="list-detail__entry-thumb" aria-hidden="true">
                       @if (entry.imageUrl) {
-                        <img [src]="entry.imageUrl" [alt]="" />
+                        <app-item-image [src]="entry.imageUrl" alt=""></app-item-image>
                       } @else {
                         <span class="list-detail__grid-initials">{{ titleInitials(entry.name) }}</span>
                       }
@@ -297,6 +303,9 @@
                     <span class="list-detail__entry-copy">
                       @if (showsField(visibleFields, 'name')) {
                         <span class="list-detail__entry-name">{{ entry.name }}</span>
+                      }
+                      @if (entryTypeLabelFor(list, entry); as typeLabel) {
+                        <span class="list-detail__entry-type">{{ typeLabel }}</span>
                       }
 
                       @for (field of visibleFields; track field) {
@@ -349,7 +358,7 @@
                     </span>
                   </a>
 
-                  @if (showsField(visibleFields, 'read') && (isBookList$ | async)) {
+                  @if (showsField(visibleFields, 'read') && showsEntryFlag(list, entry, 'read')) {
                     <mat-checkbox
                       [checked]="!!entry.read"
                       (change)="onToggleRead(entry)"
@@ -359,7 +368,7 @@
                     ></mat-checkbox>
                   }
 
-                  @if (showsField(visibleFields, 'visited') && (isCountryList$ | async)) {
+                  @if (showsField(visibleFields, 'visited') && showsEntryFlag(list, entry, 'visited')) {
                     <mat-checkbox
                       [checked]="!!entry.visited"
                       (change)="onToggleVisited(entry)"
@@ -369,7 +378,7 @@
                     ></mat-checkbox>
                   }
 
-                  @if (isWatchableList$ | async) {
+                  @if (showsEntryFlag(list, entry, 'seen')) {
                     <mat-checkbox
                       [checked]="!!entry.seen"
                       (change)="onToggleSeen(entry)"

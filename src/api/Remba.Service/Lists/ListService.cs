@@ -51,11 +51,7 @@ public class ListService : IListService
                     Name = name,
                     Description = StringUtilities.NormalizeWhitespace(request.Description),
                     ReferralLink = NormaliseReferralLink(request.ReferralLink),
-                    Configuration = new ListConfigurationDbo
-                    {
-                        EntityType = NormaliseOptional(request.EntityType),
-                        Attributes = []
-                    },
+                    Configuration = CreateConfiguration(request.EntityTypes, request.EntityType),
                     ViewSettings = new ListViewSettingsDbo(),
                     ExternalLinks = [],
                     Added = now,
@@ -153,9 +149,10 @@ public class ListService : IListService
             list.ReferralLink = NormaliseReferralLink(request.ReferralLink);
         }
 
-        if (request.EntityType is not null)
+        if (request.EntityTypes is not null || request.EntityType is not null)
         {
-            list.Configuration.EntityType = NormaliseOptional(request.EntityType);
+            list.Configuration ??= new ListConfigurationDbo();
+            AssignEntityTypes(list.Configuration, request.EntityTypes, request.EntityType);
         }
 
         if (request.Visibility is not null)
@@ -283,6 +280,7 @@ public class ListService : IListService
         CancellationToken cancellationToken)
     {
         var configuration = list.Configuration ?? new ListConfigurationDbo();
+        var (entityType, entityTypes) = DescribeEntityTypes(configuration);
         var attributes = configuration.Attributes ?? [];
         var viewSettings = list.ViewSettings ?? new ListViewSettingsDbo();
 
@@ -302,7 +300,8 @@ public class ListService : IListService
             Name = list.Name,
             Description = list.Description,
             ReferralLink = list.ReferralLink,
-            EntityType = configuration.EntityType,
+            EntityType = entityType,
+            EntityTypes = entityTypes,
             Attributes = attributes
                 .Select(attribute => new ListAttributeDefinitionDto
                 {
@@ -333,14 +332,17 @@ public class ListService : IListService
         };
     }
 
-    private static ListSummaryDto MapToSummary(ListDbo list, string role, string? shareLabel) =>
-        new()
+    private static ListSummaryDto MapToSummary(ListDbo list, string role, string? shareLabel)
+    {
+        var (entityType, entityTypes) = DescribeEntityTypes(list.Configuration);
+        return new ListSummaryDto
         {
             Id = list.Id,
             Name = list.Name,
             Description = list.Description,
             Visibility = list.Visibility,
-            EntityType = list.Configuration?.EntityType,
+            EntityType = entityType,
+            EntityTypes = entityTypes,
             ReferralLink = list.ReferralLink,
             MyRole = role,
             IsOwned = string.Equals(role, ListShareRoles.Owner, StringComparison.Ordinal),
@@ -349,6 +351,40 @@ public class ListService : IListService
             Added = list.Added,
             Edited = list.Edited
         };
+    }
+
+    private static ListConfigurationDbo CreateConfiguration(IReadOnlyList<string>? entityTypes, string? entityType)
+    {
+        var configuration = new ListConfigurationDbo();
+        AssignEntityTypes(configuration, entityTypes, entityType);
+        return configuration;
+    }
+
+    private static void AssignEntityTypes(
+        ListConfigurationDbo configuration,
+        IReadOnlyList<string>? entityTypes,
+        string? entityType)
+    {
+        if (entityTypes is not null)
+        {
+            ListEntityTypeRules.Apply(configuration, entityTypes);
+            return;
+        }
+
+        if (entityType is null)
+        {
+            return;
+        }
+
+        var single = ListEntityTypeRules.Normalise(entityType);
+        ListEntityTypeRules.Apply(configuration, single is null ? [] : [single]);
+    }
+
+    private static (string? Primary, List<string> All) DescribeEntityTypes(ListConfigurationDbo? configuration)
+    {
+        var all = ListEntityTypeRules.Resolve(configuration).ToList();
+        return (all.Count == 1 ? all[0] : null, all);
+    }
 
     private static bool IsCopy(ListDbo list) =>
         !string.IsNullOrWhiteSpace(list.CopiedFromListId);

@@ -88,7 +88,7 @@
             @for (entry of view.list.entries; track entry.id) {
               <li class="public-list__entry">
                 @if (entry.imageUrl) {
-                  <img [src]="entry.imageUrl" alt="" />
+                  <app-item-image [src]="entry.imageUrl" alt=""></app-item-image>
                 }
                 <div class="public-list__entry-body">
                   <h2>{{ entry.name }}</h2>
@@ -123,7 +123,7 @@
                     <form
                       class="public-list__add"
                       [formGroup]="destinationForm"
-                      (ngSubmit)="addToOwnList(entry, view.list.entityType)"
+                      (ngSubmit)="addToOwnList(entry, entry.entityType || view.list.entityType)"
                     >
                       @if (isAuthenticated$ | async) {
                         @if (ownLists$ | async; as ownLists) {

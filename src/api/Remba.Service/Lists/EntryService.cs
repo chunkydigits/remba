@@ -60,7 +60,8 @@ public class EntryService : IEntryService
         var access = await RequireAddableListAsync(ownerId, listId, cancellationToken).ConfigureAwait(false);
         var list = access.List;
         var listOwnerId = list.OwnerId;
-        var enrichment = await ResolveEnrichmentAsync(list, request, cancellationToken).ConfigureAwait(false);
+        var entityType = ResolveRequestedEntityType(list, request);
+        var enrichment = await ResolveEnrichmentAsync(request, entityType, cancellationToken).ConfigureAwait(false);
 
         var name = enrichment.ResolvedName
             ?? StringUtilities.NormalizeWhitespace(request.Name);
@@ -82,7 +83,7 @@ public class EntryService : IEntryService
 
         var entity = await ResolveEntityForCreateAsync(
                 listOwnerId,
-                list,
+                entityType,
                 name,
                 request,
                 enrichment,
@@ -102,9 +103,9 @@ public class EntryService : IEntryService
             .GetNextOrderAsync(listOwnerId, listId, cancellationToken)
             .ConfigureAwait(false);
 
-        var isBook = string.Equals(list.Configuration.EntityType, EntityTypes.Book, StringComparison.OrdinalIgnoreCase);
-        var isCountry = string.Equals(list.Configuration.EntityType, EntityTypes.Country, StringComparison.OrdinalIgnoreCase);
-        var isWatchable = IsWatchableEntityType(list.Configuration.EntityType);
+        var isBook = string.Equals(entityType, EntityTypes.Book, StringComparison.OrdinalIgnoreCase);
+        var isCountry = string.Equals(entityType, EntityTypes.Country, StringComparison.OrdinalIgnoreCase);
+        var isWatchable = IsWatchableEntityType(entityType);
         var identifierType = StringUtilities.NormalizeWhitespace(request.Identifier?.Type)
             ?? entity.Identifiers.FirstOrDefault()?.Type;
         var identifierValue = StringUtilities.NormalizeWhitespace(request.Identifier?.Value)
@@ -119,7 +120,7 @@ public class EntryService : IEntryService
         {
             entity = await EnsureWatchProvidersAsync(
                     entity,
-                    list.Configuration.EntityType,
+                    entityType,
                     NormaliseOptional(identifierType),
                     NormaliseOptional(identifierValue),
                     refresh: true,
@@ -136,6 +137,7 @@ public class EntryService : IEntryService
                     ListId = listId,
                     OwnerId = listOwnerId,
                     EntityId = entity.Id,
+                    EntityType = entityType,
                     IdentifierType = NormaliseOptional(identifierType),
                     IdentifierValue = NormaliseOptional(identifierValue),
                     Name = entity.Name,
@@ -281,23 +283,35 @@ public class EntryService : IEntryService
             return null;
         }
 
-        if (IsWatchableEntityType(list.Configuration.EntityType)
-            && !string.IsNullOrWhiteSpace(entry.EntityId))
+        if (!string.IsNullOrWhiteSpace(entry.EntityId))
         {
-            var entity = await _entityRepository.GetByIdAsync(entry.EntityId, cancellationToken).ConfigureAwait(false);
-            if (entity is not null)
+            var preliminaryType = ResolveKnownEntryType(entry, entity: null, list);
+            var allowed = ListEntityTypeRules.Resolve(list.Configuration);
+            var mightBeWatchable = IsWatchableEntityType(preliminaryType)
+                || (preliminaryType is null && allowed.Any(IsWatchableEntityType));
+            if (mightBeWatchable)
             {
-                entity = await EnsureWatchProvidersAsync(
-                        entity,
-                        list.Configuration.EntityType,
-                        entry.IdentifierType,
-                        entry.IdentifierValue,
-                        refresh: true,
-                        cancellationToken)
-                    .ConfigureAwait(false);
+                var entity = await _entityRepository.GetByIdAsync(entry.EntityId, cancellationToken).ConfigureAwait(false);
+                var resolvedType = ResolveKnownEntryType(entry, entity, list);
+                if (entity is not null && IsWatchableEntityType(resolvedType))
+                {
+                    entity = await EnsureWatchProvidersAsync(
+                            entity,
+                            resolvedType,
+                            entry.IdentifierType,
+                            entry.IdentifierValue,
+                            refresh: true,
+                            cancellationToken)
+                        .ConfigureAwait(false);
 
-                ApplyWatchProvidersToEntry(entry, entity);
-                entry = await _entryRepository.UpdateAsync(entry, cancellationToken).ConfigureAwait(false);
+                    ApplyWatchProvidersToEntry(entry, entity);
+                    if (string.IsNullOrWhiteSpace(entry.EntityType))
+                    {
+                        entry.EntityType = resolvedType;
+                    }
+
+                    entry = await _entryRepository.UpdateAsync(entry, cancellationToken).ConfigureAwait(false);
+                }
             }
         }
 
@@ -592,9 +606,54 @@ public class EntryService : IEntryService
         return listIds.ToList();
     }
 
+    private static string? ResolveRequestedEntityType(ListDbo list, CreateEntryRequest request)
+    {
+        var allowed = ListEntityTypeRules.Resolve(list.Configuration);
+        var requested = ListEntityTypeRules.Normalise(request.EntityType);
+        if (requested is not null)
+        {
+            if (allowed.Count > 0 && !allowed.Contains(requested, StringComparer.Ordinal))
+            {
+                throw new ArgumentException("This list does not accept that type.");
+            }
+
+            return requested;
+        }
+
+        if (allowed.Count == 1)
+        {
+            return allowed[0];
+        }
+
+        if (allowed.Count > 1)
+        {
+            throw new ArgumentException("Choose which type you are adding.");
+        }
+
+        return null;
+    }
+
+    private static string? ResolveKnownEntryType(EntryDbo entry, EntityDbo? entity, ListDbo list)
+    {
+        var stored = ListEntityTypeRules.Normalise(entry.EntityType, throwOnInvalid: false);
+        if (stored is not null)
+        {
+            return stored;
+        }
+
+        var fromEntity = ListEntityTypeRules.Normalise(entity?.Type, throwOnInvalid: false);
+        if (fromEntity is not null)
+        {
+            return fromEntity;
+        }
+
+        var allowed = ListEntityTypeRules.Resolve(list.Configuration);
+        return allowed.Count == 1 ? allowed[0] : null;
+    }
+
     private async Task<EnrichmentFields> ResolveEnrichmentAsync(
-        ListDbo list,
         CreateEntryRequest request,
+        string? entityType,
         CancellationToken cancellationToken)
     {
         var enrichment = new EnrichmentFields
@@ -613,7 +672,6 @@ public class EntryService : IEntryService
 
         var identifierType = StringUtilities.NormalizeWhitespace(request.Identifier?.Type);
         var identifierValue = StringUtilities.NormalizeWhitespace(request.Identifier?.Value);
-        var entityType = list.Configuration.EntityType;
 
         if (string.IsNullOrWhiteSpace(identifierType)
             || string.IsNullOrWhiteSpace(identifierValue)
@@ -652,7 +710,7 @@ public class EntryService : IEntryService
 
     private async Task<EntityDbo> ResolveEntityForCreateAsync(
         string ownerId,
-        ListDbo list,
+        string? entityType,
         string name,
         CreateEntryRequest request,
         EnrichmentFields enrichment,
@@ -694,7 +752,7 @@ public class EntryService : IEntryService
                     new EntityDbo
                     {
                         Id = Guid.NewGuid().ToString("N"),
-                        Type = list.Configuration.EntityType,
+                        Type = entityType,
                         Name = resolvedName,
                         Identifiers =
                         [
@@ -720,7 +778,7 @@ public class EntryService : IEntryService
                 new EntityDbo
                 {
                     Id = Guid.NewGuid().ToString("N"),
-                    Type = list.Configuration.EntityType,
+                    Type = entityType,
                     Name = resolvedName,
                     Identifiers = [],
                     Metadata = metadata,
@@ -1066,10 +1124,11 @@ public class EntryService : IEntryService
             return dto;
         }
 
+        var needsType = string.IsNullOrWhiteSpace(dto.EntityType);
         var needsIdentifier = string.IsNullOrWhiteSpace(dto.IdentifierValue);
         var needsImage = string.IsNullOrWhiteSpace(dto.ImageUrl);
         var needsWatchProviders = dto.WatchProviders.Count == 0;
-        if (!needsIdentifier && !needsImage && !needsWatchProviders)
+        if (!needsType && !needsIdentifier && !needsImage && !needsWatchProviders)
         {
             return dto;
         }
@@ -1078,6 +1137,11 @@ public class EntryService : IEntryService
         if (entity is null)
         {
             return dto;
+        }
+
+        if (needsType)
+        {
+            dto.EntityType = ListEntityTypeRules.Normalise(entity.Type, throwOnInvalid: false);
         }
 
         if (needsIdentifier)
@@ -1113,6 +1177,7 @@ public class EntryService : IEntryService
             Id = entry.Id,
             ListId = entry.ListId,
             EntityId = entry.EntityId,
+            EntityType = entry.EntityType,
             IdentifierType = entry.IdentifierType,
             IdentifierValue = entry.IdentifierValue,
             Name = entry.Name,

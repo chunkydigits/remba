@@ -26,6 +26,8 @@ public class PublicListSummaryDto
     public string Description { get; set; } = string.Empty;
 
     public string? EntityType { get; set; }
+
+    public List<string> EntityTypes { get; set; } = [];
 }
 
 public class PublicListDto
@@ -37,6 +39,8 @@ public class PublicListDto
     public string Description { get; set; } = string.Empty;
 
     public string? EntityType { get; set; }
+
+    public List<string> EntityTypes { get; set; } = [];
 
     public string OwnerUsername { get; set; } = string.Empty;
 
@@ -67,6 +71,8 @@ public class PublicEntryDto
     public string Id { get; set; } = string.Empty;
 
     public string EntityId { get; set; } = string.Empty;
+
+    public string? EntityType { get; set; }
 
     public string? IdentifierType { get; set; }
 

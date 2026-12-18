@@ -37,7 +37,7 @@ export class CreateListComponent {
   readonly form = this.formBuilder.nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(120)]],
     description: ['', [Validators.maxLength(1000)]],
-    entityType: ['', [Validators.maxLength(40)]],
+    entityTypes: [[] as string[]],
     visibility: ['private', Validators.required],
   });
 
@@ -60,7 +60,7 @@ export class CreateListComponent {
         .create({
           name: value.name,
           description: value.description || undefined,
-          entityType: value.entityType || undefined,
+          entityTypes: value.entityTypes,
           visibility: value.visibility,
         })
         .pipe(
@@ -80,7 +80,7 @@ export class CreateListComponent {
     this.form.patchValue({
       name: template.name,
       description: template.description || '',
-      entityType: template.entityType || '',
+      entityTypes: template.entityType ? [template.entityType] : [],
     });
   }
 

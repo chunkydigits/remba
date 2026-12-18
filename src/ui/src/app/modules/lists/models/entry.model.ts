@@ -12,6 +12,7 @@ export interface ListEntry {
   id: string;
   listId: string;
   entityId: string;
+  entityType?: string | null;
   identifierType?: string | null;
   identifierValue?: string | null;
   name: string;
@@ -41,6 +42,7 @@ export interface ListEntry {
 
 export interface CreateEntryRequest {
   name: string;
+  entityType?: string;
   identifier?: EntityIdentifier;
   entityId?: string;
   link?: string;

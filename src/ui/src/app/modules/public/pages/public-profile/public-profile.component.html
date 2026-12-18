@@ -8,7 +8,7 @@
       <article class="public-profile">
         <header class="public-profile__header">
           @if (view.profile.image) {
-            <img class="public-profile__image" [src]="view.profile.image" alt="" />
+            <app-item-image class="public-profile__image" [src]="view.profile.image" alt=""></app-item-image>
           }
           <div>
             <h2 class="public-profile__name">{{ view.profile.displayName }}</h2>

@@ -43,12 +43,17 @@ public class PublicCatalogService : IPublicCatalogService
             Lists = lists
                 .Where(IsPublicList)
                 .OrderBy(list => list.Name, StringComparer.OrdinalIgnoreCase)
-                .Select(list => new PublicListSummaryDto
+                .Select(list =>
                 {
-                    Id = list.Id,
-                    Name = list.Name,
-                    Description = list.Description,
-                    EntityType = list.Configuration?.EntityType
+                    var (entityType, entityTypes) = DescribeEntityTypes(list.Configuration);
+                    return new PublicListSummaryDto
+                    {
+                        Id = list.Id,
+                        Name = list.Name,
+                        Description = list.Description,
+                        EntityType = entityType,
+                        EntityTypes = entityTypes
+                    };
                 })
                 .ToList()
         };
@@ -87,6 +92,8 @@ public class PublicCatalogService : IPublicCatalogService
         var publicAttributeKeys = new HashSet<string>(
             publicAttributes.Select(attribute => attribute.Key),
             StringComparer.OrdinalIgnoreCase);
+        var (entityType, entityTypes) = DescribeEntityTypes(list.Configuration);
+        var singleType = entityTypes.Count == 1 ? entityTypes[0] : null;
 
         var entries = await _entryRepository
             .GetByListAsync(user.Id, list.Id, includeDeleted: false, cancellationToken)
@@ -97,7 +104,8 @@ public class PublicCatalogService : IPublicCatalogService
             Id = list.Id,
             Name = list.Name,
             Description = list.Description,
-            EntityType = list.Configuration?.EntityType,
+            EntityType = entityType,
+            EntityTypes = entityTypes,
             OwnerUsername = user.Username,
             OwnerDisplayName = user.DisplayName,
             OwnerProfilePublic = IsPublicProfile(user),
@@ -121,7 +129,7 @@ public class PublicCatalogService : IPublicCatalogService
                 .ToList(),
             Entries = entries
                 .OrderBy(entry => entry.Order)
-                .Select(entry => MapEntry(entry, publicFields, publicAttributeKeys))
+                .Select(entry => MapEntry(entry, publicFields, publicAttributeKeys, singleType))
                 .ToList()
         };
     }
@@ -174,7 +182,8 @@ public class PublicCatalogService : IPublicCatalogService
                     CopySourceNote = listNote,
                     Configuration = new ListConfigurationDbo
                     {
-                        EntityType = source.Configuration?.EntityType,
+                        EntityType = DescribeEntityTypes(source.Configuration).Primary,
+                        EntityTypes = DescribeEntityTypes(source.Configuration).All,
                         Attributes = (source.Configuration?.Attributes ?? [])
                             .Where(attribute => attribute.IsPublic && !string.IsNullOrWhiteSpace(attribute.Key))
                             .Select(attribute => new ListAttributeDefinitionDbo
@@ -225,6 +234,7 @@ public class PublicCatalogService : IPublicCatalogService
                         ListId = created.Id,
                         OwnerId = copierUserId,
                         EntityId = entry.EntityId,
+                        EntityType = entry.EntityType,
                         IdentifierType = entry.IdentifierType,
                         IdentifierValue = entry.IdentifierValue,
                         Name = entry.Name,
@@ -260,6 +270,7 @@ public class PublicCatalogService : IPublicCatalogService
             Description = created.Description,
             ReferralLink = created.ReferralLink,
             EntityType = created.Configuration?.EntityType,
+            EntityTypes = created.Configuration?.EntityTypes ?? [],
             Attributes = (created.Configuration?.Attributes ?? [])
                 .Select(attribute => new ListAttributeDefinitionDto
                 {
@@ -362,15 +373,23 @@ public class PublicCatalogService : IPublicCatalogService
     private static bool IsPublicList(ListDbo list) =>
         string.Equals(list.Visibility, ListVisibility.Public, StringComparison.OrdinalIgnoreCase);
 
+    private static (string? Primary, List<string> All) DescribeEntityTypes(ListConfigurationDbo? configuration)
+    {
+        var all = ListEntityTypeRules.Resolve(configuration).ToList();
+        return (all.Count == 1 ? all[0] : null, all);
+    }
+
     private static PublicEntryDto MapEntry(
         EntryDbo entry,
         HashSet<string> publicFields,
-        HashSet<string> publicAttributeKeys)
+        HashSet<string> publicAttributeKeys,
+        string? singleListType)
     {
         return new PublicEntryDto
         {
             Id = entry.Id,
             EntityId = entry.EntityId,
+            EntityType = ListEntityTypeRules.Normalise(entry.EntityType, throwOnInvalid: false) ?? singleListType,
             IdentifierType = entry.IdentifierType,
             IdentifierValue = entry.IdentifierValue,
             Name = entry.Name,

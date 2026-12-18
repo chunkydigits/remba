@@ -17,6 +17,7 @@ import {
   ShareGroup,
   UpdateListRequest,
   UpdateListViewSettingsRequest,
+  acceptedEntityTypes,
   availableFieldsForEntityType,
   defaultVisibleFields,
 } from '../../models/list.model';
@@ -51,7 +52,7 @@ export class ListSettingsComponent implements OnChanges {
     name: ['', [Validators.required, Validators.maxLength(120)]],
     description: ['', [Validators.maxLength(1000)]],
     referralLink: ['', [Validators.maxLength(2000)]],
-    entityType: ['', [Validators.maxLength(40)]],
+    entityTypes: [[] as string[]],
     visibility: ['private', Validators.required],
   });
 
@@ -143,7 +144,7 @@ export class ListSettingsComponent implements OnChanges {
       name: this.list.name,
       description: this.list.description,
       referralLink: this.list.referralLink || '',
-      entityType: this.list.entityType || '',
+      entityTypes: acceptedEntityTypes(this.list),
       visibility: this.list.isCopy ? 'private' : this.list.visibility || 'private',
     });
 
@@ -153,7 +154,7 @@ export class ListSettingsComponent implements OnChanges {
 
     const saved = this.list.viewSettings.visibleFields?.filter(Boolean) as ListFieldKey[] | undefined;
     this.visibleFieldKeys =
-      saved && saved.length > 0 ? [...saved] : defaultVisibleFields(this.list.entityType);
+      saved && saved.length > 0 ? [...saved] : defaultVisibleFields(acceptedEntityTypes(this.list));
 
     this.customProperties = (this.list.attributes || []).map((attribute) => ({ ...attribute }));
     const publicAllowed = new Set(this.publicFieldOptions.map((field) => field.key));
@@ -449,9 +450,7 @@ export class ListSettingsComponent implements OnChanges {
   }
 
   availableFields() {
-    const builtIn = availableFieldsForEntityType(
-      this.detailsForm.controls.entityType.value || this.list.entityType,
-    );
+    const builtIn = availableFieldsForEntityType(this.detailsForm.controls.entityTypes.value);
     const custom = this.customProperties
       .filter((property) => !!property.key?.trim())
       .map((property) => ({
@@ -580,7 +579,7 @@ export class ListSettingsComponent implements OnChanges {
       name: value.name,
       description: value.description,
       referralLink: value.referralLink.trim(),
-      entityType: value.entityType || undefined,
+      entityTypes: value.entityTypes,
       visibility: this.isCopy ? 'private' : value.visibility,
       externalLinks: this.externalLinkPayload(),
     });
@@ -644,7 +643,7 @@ export class ListSettingsComponent implements OnChanges {
       name: value.name,
       description: value.description,
       referralLink: value.referralLink,
-      entityType: value.entityType,
+      entityTypes: value.entityTypes,
       visibility: value.visibility,
       externalLinks: this.externalLinks.getRawValue(),
     });

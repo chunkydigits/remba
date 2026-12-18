@@ -19,6 +19,7 @@ import {
   tap,
 } from 'rxjs';
 import { ConfirmDialogComponent } from '../../../../components/confirm-dialog/confirm-dialog.component';
+import { ItemImageComponent } from '../../../../components/item-image/item-image.component';
 import { PageTemplateComponent } from '../../../../components/page-template/page-template.component';
 import { MaterialModule } from '../../../../core/material.module';
 import { UserService } from '../../../../core/services/user.service';
@@ -28,8 +29,11 @@ import {
   ListAttributeDefinition,
   ListDetail,
   ListFieldKey,
+  acceptedEntityTypes,
   availableFieldsForEntityType,
   defaultVisibleFields,
+  entityTypeLabel,
+  entityTypesLabel,
 } from '../../models/list.model';
 import { EntryListQuery, ListEntry } from '../../models/entry.model';
 import {
@@ -50,6 +54,7 @@ type ToolbarMode = 'closed' | 'menu' | 'search' | 'filter' | 'sort';
     DragDropModule,
     MaterialModule,
     PageTemplateComponent,
+    ItemImageComponent,
   ],
   templateUrl: './list-detail.component.html',
   styleUrl: './list-detail.component.scss',
@@ -123,16 +128,8 @@ export class ListDetailComponent {
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
-  readonly entityType$: Observable<string> = this.list$.pipe(
-    map((list) => (list?.entityType || '').trim().toLowerCase()),
-  );
-
-  readonly isBookList$: Observable<boolean> = this.entityType$.pipe(map((type) => type === 'book'));
-
-  readonly isCountryList$: Observable<boolean> = this.entityType$.pipe(map((type) => type === 'country'));
-
-  readonly isWatchableList$: Observable<boolean> = this.entityType$.pipe(
-    map((type) => type === 'film' || type === 'tv'),
+  readonly entityTypes$: Observable<string[]> = this.list$.pipe(
+    map((list) => acceptedEntityTypes(list)),
   );
 
   readonly isManualOrder$: Observable<boolean> = this.listFilter$.pipe(
@@ -164,7 +161,7 @@ export class ListDetailComponent {
         return withName;
       }
 
-      return [...defaultVisibleFields(list?.entityType), ...customKeys];
+      return [...defaultVisibleFields(acceptedEntityTypes(list)), ...customKeys];
     }),
   );
 
@@ -183,15 +180,15 @@ export class ListDetailComponent {
     'addedBy',
   ]);
 
-  readonly sortFields$ = this.entityType$.pipe(
-    map((type) => {
-      const fields = availableFieldsForEntityType(type).filter((field) => field.key !== 'link');
+  readonly sortFields$ = this.entityTypes$.pipe(
+    map((types) => {
+      const fields = availableFieldsForEntityType(types).filter((field) => field.key !== 'link');
       return [{ key: 'order', label: 'Manual order' }, ...fields];
     }),
   );
 
-  readonly filterFields$ = this.entityType$.pipe(
-    map((type) => availableFieldsForEntityType(type).filter((field) => field.key !== 'added')),
+  readonly filterFields$ = this.entityTypes$.pipe(
+    map((types) => availableFieldsForEntityType(types).filter((field) => field.key !== 'added')),
   );
 
   readonly unfilteredEntries$: Observable<ListEntry[]> = combineLatest([
@@ -513,6 +510,33 @@ export class ListDetailComponent {
 
   showsField(fields: ListFieldKey[] | null, key: ListFieldKey): boolean {
     return !!fields?.includes(key);
+  }
+
+  acceptedTypeSummary(list: ListDetail): string {
+    const types = acceptedEntityTypes(list);
+    return types.length > 1 ? entityTypesLabel(types) : '';
+  }
+
+  entryTypeLabelFor(list: ListDetail, entry: ListEntry): string {
+    if (acceptedEntityTypes(list).length < 2) {
+      return '';
+    }
+
+    return entityTypeLabel(entry.entityType);
+  }
+
+  showsEntryFlag(list: ListDetail, entry: ListEntry, flag: 'read' | 'visited' | 'seen'): boolean {
+    const explicit = (entry.entityType || '').trim().toLowerCase();
+    const types = explicit ? [explicit] : acceptedEntityTypes(list);
+    if (flag === 'read') {
+      return types.includes('book');
+    }
+
+    if (flag === 'visited') {
+      return types.includes('country');
+    }
+
+    return types.some((type) => type === 'film' || type === 'tv');
   }
 
   titleInitials(name: string | null | undefined): string {

@@ -66,12 +66,12 @@
   border-top: 1px solid color-mix(in srgb, var(--mat-sys-outline-variant) 70%, transparent);
 }
 
-.public-list__entry img {
+.public-list__entry app-item-image {
   width: 3.5rem;
   height: 5rem;
-  object-fit: cover;
   border-radius: 0.25rem;
   flex: 0 0 auto;
+  background: color-mix(in srgb, var(--mat-sys-primary) 16%, var(--mat-sys-surface-container-high));
 }
 
 .public-list__entry-body {

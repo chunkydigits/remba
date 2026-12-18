@@ -20,6 +20,12 @@
               <dd>{{ identifier.value }}</dd>
             </div>
           }
+          @if (typeLabel(entry.entityType); as typeName) {
+            <div class="entry-detail__meta-row">
+              <dt>Type</dt>
+              <dd>{{ typeName }}</dd>
+            </div>
+          }
           <div class="entry-detail__meta-row">
             <dt>Added</dt>
             <dd>{{ formatAdded(entry.added) }}</dd>
@@ -32,7 +38,7 @@
           }
         </dl>
 
-        @if (showWatchProviders(list.entityType)) {
+        @if (showWatchProviders(list, entry)) {
           <section class="entry-detail__watch" aria-label="Where to watch">
             <h2 class="entry-detail__watch-title">
               Where to watch
@@ -46,12 +52,11 @@
                 @for (provider of entry.watchProviders; track provider.providerId + provider.offerType) {
                   <li class="entry-detail__watch-item">
                     @if (provider.logoUrl) {
-                      <img
+                      <app-item-image
                         class="entry-detail__watch-logo"
                         [src]="provider.logoUrl"
                         [alt]="provider.name"
-                        loading="lazy"
-                      />
+                      ></app-item-image>
                     }
                     <span class="entry-detail__watch-name">{{ provider.name }}</span>
                   </li>

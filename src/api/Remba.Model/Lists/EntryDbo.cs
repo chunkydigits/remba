@@ -21,6 +21,12 @@ public class EntryDbo
     [JsonPropertyName("entityId")]
     public string EntityId { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Type of this item (film, tv, book, …). Required once a list accepts more than one type.
+    /// </summary>
+    [JsonPropertyName("entityType")]
+    public string? EntityType { get; set; }
+
     [JsonPropertyName("identifierType")]
     public string? IdentifierType { get; set; }
 

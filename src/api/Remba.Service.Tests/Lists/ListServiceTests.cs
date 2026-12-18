@@ -391,4 +391,60 @@ public class ListServiceTests
             service => service.RemoveAllSharesForListAsync("user1", "list1", It.IsAny<CancellationToken>()),
             Times.Once);
     }
+
+    [Fact]
+    public async Task CreateAsync_WhenOneEntityType_ThenShouldKeepItAsThePrimaryType()
+    {
+        _repository
+            .Setup(repository => repository.CreateAsync(It.IsAny<ListDbo>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ListDbo list, CancellationToken _) => list);
+
+        var result = await CreateService().CreateAsync(
+            "user1",
+            new CreateListRequest { Name = "Films", EntityTypes = ["Film"] });
+
+        Assert.Equal("film", result.EntityType);
+        Assert.Equal(["film"], result.EntityTypes);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhenSeveralEntityTypes_ThenShouldAcceptEachType()
+    {
+        var existing = new ListDbo
+        {
+            Id = "list1",
+            OwnerId = "user1",
+            RecordType = ListRecordTypes.List,
+            Name = "Marvel",
+            Visibility = ListVisibility.Private,
+            Configuration = new ListConfigurationDbo { EntityType = "film" },
+            ViewSettings = new ListViewSettingsDbo(),
+            Added = DateTime.UtcNow,
+            AddedByUserId = "user1"
+        };
+
+        _repository
+            .Setup(repository => repository.GetByIdAsync("user1", "list1", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existing);
+        _repository
+            .Setup(repository => repository.UpdateAsync(It.IsAny<ListDbo>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ListDbo list, CancellationToken _) => list);
+
+        var result = await CreateService().UpdateAsync(
+            "user1",
+            "list1",
+            new UpdateListRequest { EntityTypes = ["Film", "tv", "TV"] });
+
+        Assert.Null(result.EntityType);
+        Assert.Equal(["film", "tv"], result.EntityTypes);
+        _repository.Verify(
+            repository => repository.UpdateAsync(
+                It.Is<ListDbo>(list =>
+                    list.Configuration.EntityType == null
+                    && list.Configuration.EntityTypes.Count == 2
+                    && list.Configuration.EntityTypes[0] == "film"
+                    && list.Configuration.EntityTypes[1] == "tv"),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
 }

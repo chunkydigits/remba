@@ -17,6 +17,11 @@ public class CreateListRequest
     [MaxLength(40)]
     public string? EntityType { get; set; }
 
+    /// <summary>
+    /// Types this list accepts. When set, replaces <see cref="EntityType"/>.
+    /// </summary>
+    public List<string>? EntityTypes { get; set; }
+
     [MaxLength(20)]
     public string? Visibility { get; set; }
 }
@@ -37,6 +42,11 @@ public class UpdateListRequest
 
     [MaxLength(40)]
     public string? EntityType { get; set; }
+
+    /// <summary>
+    /// When set, replaces the types this list accepts. An empty list clears them.
+    /// </summary>
+    public List<string>? EntityTypes { get; set; }
 
     [MaxLength(20)]
     public string? Visibility { get; set; }

@@ -53,6 +53,7 @@ export interface ListSummary {
   description: string;
   visibility: 'private' | 'public' | string;
   entityType?: string | null;
+  entityTypes?: string[];
   referralLink?: string | null;
   myRole?: ListShareRole;
   isOwned?: boolean;
@@ -94,6 +95,7 @@ export interface ListDetail {
   description: string;
   visibility: 'private' | 'public' | string;
   entityType?: string | null;
+  entityTypes?: string[];
   referralLink?: string | null;
   externalLinks?: ExternalLink[];
   attributes?: ListAttributeDefinition[];
@@ -116,6 +118,7 @@ export interface CreateListRequest {
   name: string;
   description?: string;
   entityType?: string;
+  entityTypes?: string[];
   visibility?: string;
   referralLink?: string;
 }
@@ -124,6 +127,7 @@ export interface UpdateListRequest {
   name?: string;
   description?: string;
   entityType?: string;
+  entityTypes?: string[];
   visibility?: string;
   referralLink?: string;
   externalLinks?: Array<{
@@ -227,43 +231,119 @@ export const LIST_FIELD_OPTIONS: ListFieldOption[] = [
   { key: 'addedBy', label: 'Added by' },
 ];
 
-export function defaultVisibleFields(entityType: string | null | undefined): ListFieldKey[] {
-  switch ((entityType || '').trim().toLowerCase()) {
-    case 'book':
-      return ['name', 'author', 'genre', 'read'];
+export type EntityTypeInput = string | readonly (string | null | undefined)[] | null | undefined;
+
+export function normaliseEntityTypes(entityType: EntityTypeInput): string[] {
+  const values = Array.isArray(entityType) ? entityType : [entityType];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const value of values) {
+    const type = (value || '').trim().toLowerCase();
+    if (!type || seen.has(type)) {
+      continue;
+    }
+
+    seen.add(type);
+    result.push(type);
+  }
+
+  return result;
+}
+
+export function acceptedEntityTypes(
+  list: { entityType?: string | null; entityTypes?: readonly string[] | null } | null | undefined,
+): string[] {
+  const configured = normaliseEntityTypes(list?.entityTypes);
+  if (configured.length > 0) {
+    return configured;
+  }
+
+  return normaliseEntityTypes(list?.entityType);
+}
+
+export function entityTypeLabel(entityType: string | null | undefined): string {
+  const type = (entityType || '').trim().toLowerCase();
+  switch (type) {
     case 'film':
+      return 'Film';
     case 'tv':
-      return ['name', 'director', 'genre', 'seen'];
-    case 'country':
-      return ['name', 'visited'];
+      return 'TV';
+    case 'book':
+      return 'Book';
     case 'recipe':
-      return ['name', 'link'];
+      return 'Recipe';
+    case 'country':
+      return 'Country';
     default:
-      return ['name', 'link'];
+      if (!type) {
+        return '';
+      }
+
+      return type
+        .replace(/[-_]+/g, ' ')
+        .replace(/\b\w/g, (character) => character.toUpperCase());
   }
 }
 
-export function availableFieldsForEntityType(entityType: string | null | undefined): ListFieldOption[] {
-  const type = (entityType || '').trim().toLowerCase();
+export function entityTypesLabel(entityTypes: EntityTypeInput): string {
+  return normaliseEntityTypes(entityTypes)
+    .map((type) => entityTypeLabel(type))
+    .filter(Boolean)
+    .join(', ');
+}
+
+export function defaultVisibleFields(entityType: EntityTypeInput): ListFieldKey[] {
+  const types = normaliseEntityTypes(entityType);
+  if (types.length === 0) {
+    return ['name', 'link'];
+  }
+
+  const keys = new Set<ListFieldKey>(['name']);
+  for (const type of types) {
+    switch (type) {
+      case 'book':
+        keys.add('author');
+        keys.add('genre');
+        keys.add('read');
+        break;
+      case 'film':
+      case 'tv':
+        keys.add('director');
+        keys.add('genre');
+        keys.add('seen');
+        break;
+      case 'country':
+        keys.add('visited');
+        break;
+      default:
+        keys.add('link');
+        break;
+    }
+  }
+
+  return LIST_FIELD_OPTIONS.map((option) => option.key).filter((key) => keys.has(key));
+}
+
+export function availableFieldsForEntityType(entityType: EntityTypeInput): ListFieldOption[] {
+  const types = normaliseEntityTypes(entityType);
   const keys = new Set<ListFieldKey>(['name', 'link', 'added', 'addedBy']);
 
-  if (type === 'book') {
-    keys.add('author');
-    keys.add('genre');
-    keys.add('themes');
-    keys.add('read');
-  }
-  if (type === 'film' || type === 'tv') {
-    keys.add('director');
-    keys.add('actors');
-    keys.add('genre');
-    keys.add('seen');
-  }
-  if (type === 'country') {
-    keys.add('visited');
-  }
-  if (!type || type === 'recipe') {
-    keys.add('link');
+  for (const type of types) {
+    if (type === 'book') {
+      keys.add('author');
+      keys.add('genre');
+      keys.add('themes');
+      keys.add('read');
+    }
+    if (type === 'film' || type === 'tv') {
+      keys.add('director');
+      keys.add('actors');
+      keys.add('genre');
+      keys.add('seen');
+    }
+    if (type === 'country') {
+      keys.add('visited');
+    }
   }
 
   return LIST_FIELD_OPTIONS.filter((option) => keys.has(option.key));

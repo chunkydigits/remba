@@ -8,6 +8,7 @@ export interface PublicListSummary {
   name: string;
   description: string;
   entityType?: string | null;
+  entityTypes?: string[];
 }
 
 export interface PublicProfile {
@@ -34,6 +35,7 @@ export interface PublicAttribute {
 export interface PublicEntry {
   id: string;
   entityId: string;
+  entityType?: string | null;
   identifierType?: string | null;
   identifierValue?: string | null;
   name: string;
@@ -53,6 +55,7 @@ export interface PublicList {
   name: string;
   description: string;
   entityType?: string | null;
+  entityTypes?: string[];
   ownerUsername: string;
   ownerDisplayName: string;
   ownerProfilePublic: boolean;

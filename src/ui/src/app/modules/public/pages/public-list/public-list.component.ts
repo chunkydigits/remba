@@ -17,6 +17,7 @@ import {
   take,
   tap,
 } from 'rxjs';
+import { ItemImageComponent } from '../../../../components/item-image/item-image.component';
 import { PageTemplateComponent } from '../../../../components/page-template/page-template.component';
 import { MaterialModule } from '../../../../core/material.module';
 import { AuthUiService } from '../../../../core/services/auth-ui.service';
@@ -46,7 +47,7 @@ interface AddAction {
 
 @Component({
   selector: 'app-public-list',
-  imports: [AsyncPipe, ReactiveFormsModule, RouterLink, MaterialModule, PageTemplateComponent],
+  imports: [AsyncPipe, ReactiveFormsModule, RouterLink, MaterialModule, PageTemplateComponent, ItemImageComponent],
   templateUrl: './public-list.component.html',
   styleUrl: './public-list.component.scss',
 })
@@ -216,7 +217,10 @@ export class PublicListComponent implements OnDestroy {
       ? of(null)
       : this.lists.create({
           name: action.newListName,
-          entityType: action.entityType || undefined,
+          entityType: action.entry.entityType || action.entityType || undefined,
+          entityTypes: (action.entry.entityType || action.entityType)
+            ? [action.entry.entityType || action.entityType || '']
+            : undefined,
           visibility: 'private',
         });
 
@@ -224,6 +228,7 @@ export class PublicListComponent implements OnDestroy {
       switchMap((created) =>
         this.entries.create(created?.id || action.listId, {
           name: action.entry.name,
+          entityType: action.entry.entityType || action.entityType || undefined,
           entityId: action.entry.entityId || undefined,
           identifier:
             action.entry.identifierType && action.entry.identifierValue

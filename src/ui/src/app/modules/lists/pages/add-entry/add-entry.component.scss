@@ -17,6 +17,10 @@
   font: var(--mat-sys-body-medium);
 }
 
+.add-entry__type {
+  width: 100%;
+}
+
 .add-entry__form {
   display: flex;
   flex-direction: column;
@@ -74,12 +78,12 @@
   cursor: default;
 }
 
-.add-entry__result-main img {
+.add-entry__result-main app-item-image {
   width: 2.5rem;
   height: 3.5rem;
-  object-fit: cover;
   border-radius: 0.25rem;
   flex-shrink: 0;
+  background: color-mix(in srgb, var(--mat-sys-primary) 16%, var(--mat-sys-surface-container-high));
 }
 
 .add-entry__result-text {
@@ -118,12 +122,12 @@
   align-items: flex-start;
 }
 
-.add-entry__detail-hero img {
+.add-entry__detail-hero app-item-image {
   width: 6rem;
   height: 9rem;
-  object-fit: cover;
   border-radius: 0.4rem;
   flex-shrink: 0;
+  background: color-mix(in srgb, var(--mat-sys-primary) 16%, var(--mat-sys-surface-container-high));
 }
 
 .add-entry__detail-intro {

@@ -1,28 +1,29 @@
 <div class="entity-type-select">
-  @if (!addingNew) {
-    <mat-form-field appearance="outline" class="entity-type-select__field">
-      <mat-label>Entity type</mat-label>
-      <mat-select
-        [value]="selectedKey"
-        [disabled]="disabled"
-        (selectionChange)="onSelectChange($event.value)"
-        (blur)="markTouched()"
-      >
-        <mat-option value="">None</mat-option>
-        @if (types$ | async; as types) {
-          @for (type of types; track type.key) {
-            <mat-option [value]="type.key">
-              {{ type.name }}
-              @if (type.supportsLookup) {
-                <span class="entity-type-select__hint"> · search</span>
-              }
-            </mat-option>
-          }
+  <mat-form-field appearance="outline" class="entity-type-select__field">
+    <mat-label>Accepted types</mat-label>
+    <mat-select
+      multiple
+      [value]="selectedKeys"
+      [disabled]="disabled"
+      (selectionChange)="onSelectChange($event.value)"
+      (blur)="markTouched()"
+    >
+      @if (types$ | async; as types) {
+        @for (type of types; track type.key) {
+          <mat-option [value]="type.key">
+            {{ type.name }}
+            @if (type.supportsLookup) {
+              <span class="entity-type-select__hint"> · search</span>
+            }
+          </mat-option>
         }
-        <mat-option [value]="addNewValue">Add new type…</mat-option>
-      </mat-select>
-    </mat-form-field>
-  } @else {
+      }
+      <mat-option [value]="addNewValue">Add new type…</mat-option>
+    </mat-select>
+    <mat-hint>Pick every type this list can hold. You'll choose one when adding an item.</mat-hint>
+  </mat-form-field>
+
+  @if (addingNew) {
     <form class="entity-type-select__new" [formGroup]="newTypeForm" (ngSubmit)="onCreateType()">
       <mat-form-field appearance="outline" class="entity-type-select__field">
         <mat-label>New entity type</mat-label>

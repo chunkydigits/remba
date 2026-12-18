@@ -17,6 +17,7 @@ import {
   tap,
 } from 'rxjs';
 import { MaterialModule } from '../../../../core/material.module';
+import { ItemImageComponent } from '../../../../components/item-image/item-image.component';
 import { PageTemplateComponent } from '../../../../components/page-template/page-template.component';
 import { EntryAttributesFieldsComponent } from '../../components/entry-attributes-fields/entry-attributes-fields.component';
 import { ListService } from '../../services/list.service';
@@ -25,7 +26,9 @@ import {
   ListAttributeDefinition,
   ListDetail,
   ListFieldOption,
+  acceptedEntityTypes,
   availableFieldsForEntityType,
+  entityTypeLabel,
 } from '../../models/list.model';
 import { ListEntry, UpdateEntryRequest } from '../../models/entry.model';
 import {
@@ -41,6 +44,7 @@ import {
     ReactiveFormsModule,
     MaterialModule,
     PageTemplateComponent,
+    ItemImageComponent,
     RouterLink,
     EntryAttributesFieldsComponent,
   ],
@@ -97,15 +101,6 @@ export class EditEntryComponent {
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
-  readonly entityType$: Observable<string> = this.list$.pipe(
-    map((list) => (list?.entityType || '').trim().toLowerCase()),
-  );
-
-  /** Every property available for this list's entity type (not just list-view columns). */
-  readonly detailFields$: Observable<ListFieldOption[]> = this.entityType$.pipe(
-    map((type) => availableFieldsForEntityType(type).filter((field) => field.key !== 'added')),
-  );
-
   readonly entry$: Observable<ListEntry | null> = combineLatest([
     this.listId$,
     this.entryId$,
@@ -150,6 +145,13 @@ export class EditEntryComponent {
     shareReplay({ bufferSize: 1, refCount: true }),
   );
 
+  /** Every property available for this item's type (not just list-view columns). */
+  readonly detailFields$: Observable<ListFieldOption[]> = combineLatest([this.list$, this.entry$]).pipe(
+    map(([list, entry]) =>
+      availableFieldsForEntityType(this.typesFor(list, entry)).filter((field) => field.key !== 'added'),
+    ),
+  );
+
   readonly saveResult$: Observable<ListEntry | null> = this.saveRequests.pipe(
     switchMap(() => {
       const listId = this.route.snapshot.paramMap.get('listId');
@@ -163,11 +165,12 @@ export class EditEntryComponent {
       this.error = '';
       this.saving = true;
 
-      return this.list$.pipe(
+      return combineLatest([this.list$, this.entry$]).pipe(
         take(1),
-        switchMap((list) => {
-          const entityType = (list?.entityType || '').trim().toLowerCase();
-          const fields = new Set(availableFieldsForEntityType(entityType).map((field) => field.key));
+        switchMap(([list, entry]) => {
+          const fields = new Set(
+            availableFieldsForEntityType(this.typesFor(list, entry)).map((field) => field.key),
+          );
           const definitions = list?.attributes || [];
           const request: UpdateEntryRequest = {
             name: value.name.trim(),
@@ -218,9 +221,21 @@ export class EditEntryComponent {
     }),
   );
 
-  showWatchProviders(entityType: string | null | undefined): boolean {
-    const type = (entityType || '').trim().toLowerCase();
-    return type === 'film' || type === 'tv';
+  showWatchProviders(list: ListDetail, entry: ListEntry): boolean {
+    return this.typesFor(list, entry).some((type) => type === 'film' || type === 'tv');
+  }
+
+  typeLabel(entityType: string | null | undefined): string {
+    return entityTypeLabel(entityType);
+  }
+
+  private typesFor(list: ListDetail | null, entry: ListEntry | null): string[] {
+    const explicit = (entry?.entityType || '').trim().toLowerCase();
+    if (explicit) {
+      return [explicit];
+    }
+
+    return acceptedEntityTypes(list);
   }
 
   identifierLabel(entry: ListEntry): { label: string; value: string } | null {
